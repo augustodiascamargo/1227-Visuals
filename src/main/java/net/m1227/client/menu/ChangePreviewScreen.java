@@ -40,7 +40,9 @@ public final class ChangePreviewScreen extends UiScreen {
         CompetitiveModule m = CompetitiveModule.INSTANCE;
         if (m == null) return;
         GuiScreen cur = Minecraft.getMinecraft().currentScreen;
-        InputManager.INSTANCE.requestScreen(new ChangePreviewScreen(cur, m.build(), "Turn on Competitive Mode", null, true));
+        CompetitiveModule.clearStale(); // the list must compare with your real values
+        ChangeSet set = m.isEnabled() && m.applied != null ? m.applied : m.build();
+        InputManager.INSTANCE.requestScreen(new ChangePreviewScreen(cur, set, "Turn on Competitive Mode", null, true));
     }
 
     @Override
@@ -51,7 +53,8 @@ public final class ChangePreviewScreen extends UiScreen {
         final CompetitiveModule cm = CompetitiveModule.INSTANCE;
         boolean compOn = competitive && cm != null && cm.isEnabled();
         Ui.textBold(set.title, px, top, DS.T_TITLE, DS.TEXT);
-        String sub = compOn ? "Competitive Mode is on. Turning it off puts back everything below."
+        if (compOn && cm.applied != null) set = cm.applied; // follows live changes of the choices below
+        String sub = compOn ? "Competitive Mode is on. Changes below apply right away; turning it off puts everything back."
                 : set.changes.isEmpty() ? "Nothing would change: everything already has these values." : "This is exactly what will change. Untick anything to keep it.";
         Ui.text(sub, px, top + 20, DS.T_SMALL, DS.MUTED);
         float y = top + 34, lh = h - y - 44;
@@ -84,9 +87,10 @@ public final class ChangePreviewScreen extends UiScreen {
                 float cx = px + 12 + (i % 2) * colW, yy = ry - off + (i / 2) * 20;
                 boolean chosen = cm.isChosen(n);
                 net.m1227.core.Module mod = net.m1227.core.ModuleManager.byName(n);
-                ui.toggle("c" + n, cx, yy + 3, chosen, compOn ? null : () -> {
+                ui.toggle("c" + n, cx, yy + 3, chosen, () -> {
+                    // while the mode is on, this re-applies it at once (CompetitiveModule.reapply)
                     cm.setChosen(n, !cm.isChosen(n));
-                    set = cm.build();
+                    set = cm.isEnabled() && cm.applied != null ? cm.applied : cm.build();
                 });
                 Ui.text(n + (mod != null && mod.isEnabled() ? "" : "  (off now)"), cx + 32, yy + 5, DS.T_SMALL, chosen ? DS.TEXT : DS.MUTED);
             }
@@ -108,7 +112,7 @@ public final class ChangePreviewScreen extends UiScreen {
             ui.button("apply", applyLabel, px, by, Math.max(130, Ui.width(applyLabel, DS.T_BODY) + 34), 22, Ui.PRIMARY,
                     set.any() || competitive, Glyph.CHECK, () -> {
                         set.apply();
-                        if (competitive && cm != null) cm.enableApplied();
+                        if (competitive && cm != null) cm.enableApplied(set);
                         if (after != null) after.run();
                         back();
                     });

@@ -43,6 +43,12 @@ public final class CompetitiveModule extends Module {
         pvpVisual = add(new Setting.Bool("Turn on PvP Visual Optimization", true));
         lowerQuality = add(new Setting.Bool("Effect quality to Medium", true));
         lowerParticles = add(new Setting.Bool("Minecraft particle limit to 1500", true));
+        // 1.27.4: changing any of these while the mode is on takes effect right away (before, they
+        // were only read at the moment the mode was turned on)
+        offList.onChange(this::reapply);
+        pvpVisual.onChange(this::reapply);
+        lowerQuality.onChange(this::reapply);
+        lowerParticles.onChange(this::reapply);
         add(new Setting.Action("Preview changes / choose modules", () -> net.m1227.client.menu.ChangePreviewScreen.openCompetitive()));
     }
 
@@ -80,27 +86,75 @@ public final class CompetitiveModule extends Module {
         return c;
     }
 
+    /** What the mode changed the last time it was applied (shown in the preview while it is on). */
+    public ChangeSet applied;
+    private boolean reapplying;
+
     /** Turn on with a change set already applied by the preview screen. */
-    public void enableApplied() {
+    public void enableApplied(ChangeSet c) {
+        applied = c;
         skipApply = true;
         setEnabled(true);
         skipApply = false;
     }
 
+    /**
+     * Puts back what was there before the mode (if an undo file was left behind) so the next apply
+     * saves your real values, not the mode's. Used before turning the mode on.
+     */
+    public static void clearStale() {
+        if (INSTANCE != null && !INSTANCE.isEnabled() && ChangeSet.canRestore(KEY)) restoreQuietly();
+    }
+
+    private static boolean restoreQuietly() {
+        boolean mute = Notifier.muteToggles;
+        Notifier.muteToggles = true;
+        try {
+            return ChangeSet.restore(KEY);
+        } finally {
+            Notifier.muteToggles = mute;
+        }
+    }
+
+    /** With the mode on: undo its changes and apply them again with the current options. */
+    private void reapply() {
+        if (!isEnabled() || skipApply || reapplying || net.m1227.core.ConfigManager.loading) return;
+        reapplying = true;
+        boolean mute = Notifier.muteToggles;
+        Notifier.muteToggles = true;
+        try {
+            ChangeSet.restore(KEY);
+            ChangeSet c = build();
+            c.apply();
+            applied = c;
+        } finally {
+            Notifier.muteToggles = mute;
+            reapplying = false;
+        }
+        if (Notifier.ready) Notifier.post(Notifier.Kind.SYSTEM, "Competitive Mode", "Updated: " + applied.changes.size() + " changes", Notifier.GOOD, 1600);
+    }
+
     @Override
     protected void onEnable() {
+        if (skipApply) return;
         // at start-up the mode comes back on with its changes already in your config: the undo file
         // from the first time is kept, never overwritten
-        if (skipApply || ChangeSet.canRestore(KEY)) return;
+        if (net.m1227.core.ConfigManager.loading && ChangeSet.canRestore(KEY)) return;
+        // 1.27.4: turned on by hand with an old undo file still there (the game closed while the
+        // mode was on and the config was then changed): put that back first. Before, the mode
+        // did nothing at all in this case.
+        if (ChangeSet.canRestore(KEY)) restoreQuietly();
         ChangeSet c = build();
         c.apply();
-        if (net.m1227.core.Notifier.ready) {
+        applied = c;
+        if (Notifier.ready) {
             Notifier.post(Notifier.Kind.SYSTEM, "Competitive Mode", c.changes.size() + " changes, turn it off to restore", Notifier.GOOD, 2600);
         }
     }
 
     @Override
     protected void onDisable() {
+        applied = null;
         if (ChangeSet.restore(KEY)) Notifier.post(Notifier.Kind.SYSTEM, "Competitive Mode", "Your previous settings are back", Notifier.INFO, 2200);
     }
 

@@ -1,3 +1,4 @@
+Competitive Mode options apply live; music volume reacts at once; HUD styles, borders and corner radius
 Menu character fixed (slim and old skins too); HUD editor: ready layouts, undo, preview
 Item glow redrawn with the real sword itself: no more second sword of light; new Aura style
 15 new aura styles; item glow on normal swords fixed (Forge transform); no flying arm while blocking

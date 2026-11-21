@@ -309,19 +309,32 @@ public final class ConfigManager {
         return false;
     }
 
+    /** True while a config file is being applied (modules can tell a load from a user change). */
+    public static volatile boolean loading;
+
     private static void apply(JsonObject root) {
+        loading = true;
+        try {
+            applyAll(root);
+        } finally {
+            loading = false;
+        }
+    }
+
+    private static void applyAll(JsonObject root) {
         {
             JsonObject mods = root.has("modules") ? root.getAsJsonObject("modules") : null;
             if (mods != null) {
+                // 1.27.4: every module's settings are loaded first, then the modules are turned on.
+                // Before, a module was turned on before its own settings were read, so anything it
+                // set up when turned on (Competitive Mode, Cinematic Mode's smooth camera...) used
+                // the default values after every start.
                 for (Module m : ModuleManager.all()) {
                     JsonElement me = mods.get(m.name);
                     if (me == null || !me.isJsonObject()) continue;
                     JsonObject o = me.getAsJsonObject();
                     m.favorite = o.has("favorite") && o.get("favorite").getAsBoolean();
-                    if (m.toggleable()) {
-                        if (o.has("enabled")) m.setEnabled(o.get("enabled").getAsBoolean());
-                        if (o.has("key")) m.key = o.get("key").getAsInt();
-                    }
+                    if (m.toggleable() && o.has("key")) m.key = o.get("key").getAsInt();
                     if (o.has("settings") && o.get("settings").isJsonObject()) {
                         JsonObject s = o.getAsJsonObject("settings");
                         for (Setting<?> st : m.settings()) {
@@ -334,6 +347,12 @@ public final class ConfigManager {
                             }
                         }
                     }
+                }
+                for (Module m : ModuleManager.all()) {
+                    JsonElement me = mods.get(m.name);
+                    if (me == null || !me.isJsonObject() || !m.toggleable()) continue;
+                    JsonObject o = me.getAsJsonObject();
+                    if (o.has("enabled")) m.setEnabled(o.get("enabled").getAsBoolean());
                 }
             }
         }

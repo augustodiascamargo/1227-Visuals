@@ -29,6 +29,30 @@ public abstract class Setting<T> {
     public void reset() {
         value = def;
         ConfigManager.markDirty();
+        changed();
+    }
+
+    // 1.27.4: a module can react when one of its settings is changed (menu, preset, profile,
+    // HUD editor...). Not called while the config is being loaded (fromJson).
+    private java.util.List<Runnable> listeners;
+
+    /** Runs r after every change of this setting by the user or by code (not on config load). */
+    @SuppressWarnings("unchecked")
+    public <S extends Setting<T>> S onChange(Runnable r) {
+        if (listeners == null) listeners = new java.util.ArrayList<Runnable>(2);
+        listeners.add(r);
+        return (S) this;
+    }
+
+    protected void changed() {
+        if (listeners == null) return;
+        for (Runnable r : listeners) {
+            try {
+                r.run();
+            } catch (RuntimeException e) {
+                net.m1227.Mod1227.LOGGER.warn("Setting " + name + ": change handler failed", e);
+            }
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -46,8 +70,10 @@ public abstract class Setting<T> {
     }
 
     public void set(T v) {
+        T before = value;
         value = v;
         ConfigManager.markDirty();
+        if (before == null ? v != null : !before.equals(v)) changed();
     }
 
     /** False for settings that are not saved (buttons). */

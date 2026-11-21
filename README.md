@@ -1,4 +1,4 @@
-# 1227 — v1.27.3 (Minecraft 1.8.9 · Forge 11.15.1.2318 · Java 8)
+# 1227 — v1.27.4 (Minecraft 1.8.9 · Forge 11.15.1.2318 · Java 8)
 
 Mod client-side, quase todo visual. Não desenha através de paredes e não muda alcance, timing de
 ataque, hitbox ou pacotes do jogo. Três coisas vão além do visual e estão descritas em
@@ -189,6 +189,44 @@ nada depende de Lunar ou de outro launcher.
 ### Licença dos modelos enviados
 O modelo do Tung Sahur (ZAHUR.fbx + textura) e a butterfly knife (.blend) foram enviados pelo usuário. Antes de
 publicar o 1227, confira a licença de cada um (por exemplo, se exigem crédito ao autor) e coloque o crédito aqui.
+
+## Mudanças na v1.27.4
+
+**Configurações que não funcionavam**
+- **Carregamento fora de ordem (geral):** ao abrir o jogo, cada módulo era ligado antes de as suas opções
+  serem lidas do arquivo. Módulos que preparam algo ao ligar usavam os valores padrão em vez dos seus.
+  Agora todas as opções são lidas primeiro e só depois os módulos são ligados.
+- **Competitive Mode:**
+  - mudar as opções (PvP Visual Optimization, qualidade, limite de partículas) ou a lista de módulos com o
+    modo ligado agora vale na hora: o modo desfaz e reaplica as mudanças com as novas escolhas;
+  - na tela "Preview changes / choose modules", a lista de módulos funciona também com o modo ligado
+    (antes os botões ficavam travados);
+  - se sobrou um arquivo de desfazer antigo (o jogo fechou com o modo ligado e a config mudou depois),
+    ligar o modo não fazia nada; agora ele restaura os valores antigos e aplica de novo;
+  - a prévia compara sempre com os seus valores reais.
+- **Cinematic Mode:** "Smooth camera" agora liga e desliga na hora com o modo ligado.
+- Varredura automática das 738 opções com variável no código: nenhuma está sem uso. As únicas que só eram
+  lidas no momento de ligar o módulo eram as acima (e "Active when enabled" do Toggle Sprint, que é assim
+  de propósito).
+
+**Volume do Music Player**
+- O volume era aplicado no bloco inteiro de áudio decodificado (cerca de 0,7 s em Ogg), então a mudança
+  demorava até um segundo para ser ouvida. Agora é aplicado em pedaços pequenos logo antes da placa de som,
+  com uma rampa curta para não estalar; a mudança aparece em cerca de 0,25 s.
+- A tela do player mostra o volume em porcentagem.
+- O volume do 1227 vale só para as suas músicas (pasta de música). Spotify e YouTube são apenas lidos pelos
+  controles de mídia do Windows; com eles tocando, a tela avisa que o volume é o do próprio app.
+
+**HUD**
+- Cada elemento ganhou **Corner radius** (0 a 8 px) e **Border** (padrão do estilo, nenhuma, sutil, cor de
+  destaque ou brilho neon), e o fundo **Neon**.
+- No HUD Editor, a barra **Style (all)** aplica um visual a todos os elementos de uma vez: Clean, Glass,
+  Dark, Neon, Futuristic e Minimal. Dá para desfazer com Undo / Ctrl+Z.
+- Layouts salvos, copiados e o desfazer agora guardam também fundo, opacidade, cantos e borda (layouts
+  antigos continuam funcionando e mantêm o visual atual dos elementos).
+
+Testes: 17 testes automáticos passando aqui; 2 testes novos em `SettingTest` rodam no GitHub Actions.
+Não testado em jogo por mim: itens 74 a 76 de `docs/TEST-REPORT-1.20.md`.
 
 ## Mudanças na v1.27.3
 

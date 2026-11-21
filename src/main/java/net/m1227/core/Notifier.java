@@ -37,7 +37,11 @@ public final class Notifier {
         time = System.currentTimeMillis();
     }
 
+    /** While true, module on/off pop-ups are not shown (a mode re-applying its own changes). */
+    public static boolean muteToggles;
+
     public static void moduleToggled(String name, boolean on) {
+        if (muteToggles) return;
         post(Kind.TOGGLE, name, on ? "Enabled" : "Disabled", on ? GOOD : BAD, 1600);
     }
 

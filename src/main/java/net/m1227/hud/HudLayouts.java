@@ -36,6 +36,11 @@ public final class HudLayouts {
             e.addProperty("y", h.posY.get());
             e.addProperty("scale", h.scale.get());
             e.addProperty("on", h.isEnabled());
+            // 1.27.4: the look travels with the layout (and with undo in the editor)
+            e.addProperty("bg", h.background.get());
+            e.addProperty("bgA", h.bgOpacity.get());
+            e.addProperty("r", h.radius.get());
+            e.addProperty("border", h.border.get());
             o.add(h.name, e);
         }
         return o;
@@ -54,6 +59,11 @@ public final class HudLayouts {
                 if (e.has("y")) h.posY.set(clamp(e.get("y").getAsDouble(), 0, 1));
                 if (e.has("scale")) h.scale.set(clamp(e.get("scale").getAsDouble(), 0.5, 2.5));
                 if (e.has("on") && h.toggleable()) h.setEnabled(e.get("on").getAsBoolean());
+                // layouts from before 1.27.4 have no look: the elements keep theirs
+                if (e.has("bg")) h.background.fromJson(e.get("bg")); // ignores unknown names
+                if (e.has("bgA")) h.bgOpacity.setClamped(e.get("bgA").getAsDouble());
+                if (e.has("r")) h.radius.setClamped(e.get("r").getAsDouble());
+                if (e.has("border")) h.border.fromJson(e.get("border"));
                 any = true;
             } catch (RuntimeException ignored) {
                 // a bad entry only skips that element
@@ -214,5 +224,32 @@ public final class HudLayouts {
         ConfigManager.markDirty();
         Notifier.post(Notifier.Kind.SYSTEM, "HUD layout", name, Notifier.GOOD, 1600);
         return true;
+    }
+
+    // ------------------------------------------------------------- styles (1.27.4)
+
+    /** One look for every element at once. Each element can still be changed on its own afterwards. */
+    public static final String[] STYLES = {"Clean", "Glass", "Dark", "Neon", "Futuristic", "Minimal"};
+
+    public static void applyStyle(String name) {
+        String bg, border;
+        double alpha, r;
+        if (name.equals("Clean")) { bg = "Solid"; alpha = 0.42; r = 4; border = "None"; }
+        else if (name.equals("Glass")) { bg = "Liquid Glass"; alpha = 0.55; r = 5; border = "Style default"; }
+        else if (name.equals("Dark")) { bg = "Solid"; alpha = 0.82; r = 3; border = "Subtle"; }
+        else if (name.equals("Neon")) { bg = "Neon"; alpha = 0.75; r = 4; border = "Style default"; }
+        else if (name.equals("Futuristic")) { bg = "Gradient"; alpha = 0.7; r = 1; border = "Accent"; }
+        else if (name.equals("Minimal")) { bg = "None"; alpha = 0.55; r = 4; border = "Style default"; }
+        else return;
+        for (Module m : ModuleManager.inCategory(Category.HUD)) {
+            if (!(m instanceof HudModule)) continue;
+            HudModule h = (HudModule) m;
+            h.background.set(bg);
+            h.bgOpacity.setClamped(alpha);
+            h.radius.setClamped(r);
+            h.border.set(border);
+        }
+        ConfigManager.markDirty();
+        Notifier.post(Notifier.Kind.SYSTEM, "HUD style", name, Notifier.GOOD, 1600);
     }
 }

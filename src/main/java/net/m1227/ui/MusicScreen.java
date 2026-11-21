@@ -274,6 +274,12 @@ public final class MusicScreen extends GuiScreen {
         Gfx.roundedRect(volX, y + 18, volW, 3, 1.5f, 0x30FFFFFF);
         Gfx.roundedRect(volX, y + 18, volW * mod.volume.f(), 3, 1.5f, acc);
         Gfx.circle(volX + volW * mod.volume.f(), y + 19.5f, 3, 0xFFFFFFFF);
+        Gfx.textScaled(Math.round(mod.volume.f() * 100) + "%", volX + volW + 6, y + 16, 0.75f, 0xFF8A8F9C);
+        // 1227 only reads Spotify / YouTube (Windows media controls): their volume is set in that app
+        net.m1227.music.NowPlaying.Info np = net.m1227.music.NowPlaying.get();
+        if (np != null && np.source == net.m1227.music.NowPlaying.Source.MEDIA) {
+            Gfx.textScaled("Affects your music files only; " + np.app + " has its own volume", volX - 20, y + 24.5f, 0.6f, 0xFF6A6F7C);
+        }
         // shuffle / repeat
         String sh = mod.shuffle.on() ? "Shuffle on" : "Shuffle off";
         boolean shOn = mod.shuffle.on();

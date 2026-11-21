@@ -79,4 +79,31 @@ public class SettingTest {
         t.set("1234567890");
         assertTrue(t.get().length() <= 5);
     }
+
+    @Test
+    public void onChangeRunsOnRealChangesOnly() {
+        final int[] calls = {0};
+        Setting.Bool b = new Setting.Bool("x", false);
+        b.onChange(() -> calls[0]++);
+        b.set(true);
+        assertEquals(1, calls[0]);
+        b.set(true); // same value: no change
+        assertEquals(1, calls[0]);
+        b.fromJson(new JsonPrimitive(false)); // config load: not a user change
+        assertEquals(1, calls[0]);
+        assertFalse(b.on());
+        b.reset();
+        assertEquals(2, calls[0]);
+    }
+
+    @Test
+    public void onChangeFollowsClampedNumbers() {
+        final int[] calls = {0};
+        Setting.Num n = new Setting.Num("v", 0.6, 0.0, 1.0, 0.01, "");
+        n.onChange(() -> calls[0]++);
+        n.setClamped(0.8);
+        n.setClamped(5.0); // clamped to 1.0
+        n.setClamped(1.0); // already 1.0
+        assertEquals(2, calls[0]);
+    }
 }

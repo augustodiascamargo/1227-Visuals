@@ -33,6 +33,12 @@ public final class CinematicModule extends Module {
         keepMusic = add(new Setting.Bool("Keep Now Playing and visualizer", true)).showIf(() -> !photo.on() && hide1227.on());
         hideNotes = add(new Setting.Bool("Hide notifications", true)).showIf(() -> !photo.on());
         smoothCam = add(new Setting.Bool("Smooth camera", false));
+        // 1.27.4: switching it while Cinematic Mode is on takes effect at once
+        smoothCam.onChange(() -> {
+            if (!isEnabled()) return;
+            onDisable();
+            onEnable();
+        });
     }
 
     private static boolean on() {

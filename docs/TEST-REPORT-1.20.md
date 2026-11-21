@@ -406,3 +406,15 @@ conferidos por leitura.
 73. **HUD Editor (1.27.3):** aplicar cada layout pronto (Minimal PvP, Competitive, Streaming, Cinematic, Clean)
     em duas resoluções diferentes; arrastar, redimensionar e usar Undo / Ctrl+Z; apertar P para o preview e P
     de novo para voltar.
+74. **Competitive Mode (1.27.4):**
+    - ligar o modo; com ele ligado, abrir "Preview changes / choose modules" e marcar/desmarcar módulos:
+      cada um deve ligar/desligar na hora; desligar o modo deve devolver tudo como estava antes;
+    - com o modo ligado, mudar "Effect quality to Medium" e "Minecraft particle limit to 1500": deve valer na hora;
+    - fechar o jogo com o modo ligado, abrir de novo: o modo continua ligado com as mesmas escolhas; desligar restaura.
+75. **Music Player (1.27.4):** tocar uma música da pasta de música, arrastar o volume na tela do player (M) e
+    rolar o mouse no widget Now Playing com o chat aberto: o volume deve mudar em menos de meio segundo, sem
+    estalos; com Spotify tocando, conferir o aviso abaixo do volume.
+76. **HUD (1.27.4):** no editor, aplicar cada estilo de "Style (all)" e usar Undo; num elemento, mudar Corner
+    radius e Border; salvar num slot, mudar o estilo, carregar o slot e conferir que o visual volta.
+    Cinematic Mode: ligar o modo e alternar "Smooth camera".
+    Reiniciar o jogo e conferir que módulos ligados mantêm as opções escolhidas (não os padrões).

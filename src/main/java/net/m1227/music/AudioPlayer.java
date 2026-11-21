@@ -217,6 +217,8 @@ public final class AudioPlayer {
             long played = 0;
             boolean big = fmt.isBigEndian();
             int ch = fmt.getChannels();
+            byte[] out = new byte[4096];
+            float gain = volume * volume;
             PcmTap.LOCAL.reset((long) (from * fmt.getFrameRate()), fmt.getFrameRate());
             byte[] chunk;
             while (!stop && (chunk = src.next()) != null) {
@@ -228,7 +230,9 @@ public final class AudioPlayer {
                     if (off >= chunk.length) continue;
                 }
                 PcmTap.LOCAL.write16(chunk, off, chunk.length - off, ch, big);
-                applyVolume(chunk, off, chunk.length - off, big);
+                // 1.27.4: the volume is applied to each small piece just before it goes to the sound
+                // card. Before, it was applied to the whole decoded chunk (about 0.7 s of Ogg audio),
+                // so a change took up to a second to be heard.
                 while (off < chunk.length && !stop) {
                     while (paused && !stop) {
                         ln.stop();
@@ -238,7 +242,11 @@ public final class AudioPlayer {
                     int n = Math.min(4096, chunk.length - off);
                     n -= n % fmt.getFrameSize();
                     if (n <= 0) break;
-                    ln.write(chunk, off, n);
+                    System.arraycopy(chunk, off, out, 0, n);
+                    float target = volume * volume; // perceptual (squared) curve
+                    applyGain(out, n, gain, target, big, ch);
+                    gain = target;
+                    ln.write(out, 0, n);
                     off += n;
                     played += n;
                     writtenPos = from + played / bytesPerSec;
@@ -274,19 +282,27 @@ public final class AudioPlayer {
         }
     }
 
-    /** 16-bit PCM gain, with a perceptual (squared) curve. */
-    private void applyVolume(byte[] b, int off, int len, boolean big) {
-        float g = volume * volume;
-        if (g >= 0.999f) return;
-        for (int i = off; i + 1 < off + len; i += 2) {
-            int s = big ? (b[i] << 8) | (b[i + 1] & 255) : (b[i + 1] << 8) | (b[i] & 255);
-            s = (int) (s * g);
-            if (big) {
-                b[i] = (byte) (s >> 8);
-                b[i + 1] = (byte) s;
-            } else {
-                b[i] = (byte) s;
-                b[i + 1] = (byte) (s >> 8);
+    /**
+     * 16-bit PCM gain for one piece, sliding from g0 to g1 across it (no click when the volume
+     * changes). Frames keep one gain for all their channels.
+     */
+    private static void applyGain(byte[] b, int len, float g0, float g1, boolean big, int ch) {
+        if (g0 >= 0.999f && g1 >= 0.999f) return;
+        int frameBytes = Math.max(2, ch * 2);
+        int frames = Math.max(1, len / frameBytes);
+        for (int f = 0; f < frames; f++) {
+            float g = g0 + (g1 - g0) * (f + 1) / frames;
+            int base = f * frameBytes;
+            for (int i = base; i + 1 < base + frameBytes && i + 1 < len; i += 2) {
+                int smp = big ? (b[i] << 8) | (b[i + 1] & 255) : (b[i + 1] << 8) | (b[i] & 255);
+                smp = (int) (smp * g);
+                if (big) {
+                    b[i] = (byte) (smp >> 8);
+                    b[i + 1] = (byte) smp;
+                } else {
+                    b[i] = (byte) smp;
+                    b[i + 1] = (byte) (smp >> 8);
+                }
             }
         }
     }

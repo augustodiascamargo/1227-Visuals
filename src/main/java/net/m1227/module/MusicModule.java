@@ -50,6 +50,8 @@ public final class MusicModule extends Module {
         INSTANCE = this;
         add(new Setting.Action("Open music player", () -> Minecraft.getMinecraft().displayGuiScreen(new net.m1227.ui.MusicScreen())));
         volume = add(new Setting.Num("Volume", 0.6, 0.0, 1.0, 0.01, ""));
+        // straight to the player (the tick below only catches changes made some other way)
+        volume.onChange(() -> player.setVolume(volume.f()));
         shuffle = add(new Setting.Bool("Shuffle", false));
         repeat = add(new Setting.Mode("Repeat", "All", "Off", "All", "One"));
         spotifyLink = add(new Setting.Text("Spotify playlist link", "", 200, "https://open.spotify.com/playlist/..."));

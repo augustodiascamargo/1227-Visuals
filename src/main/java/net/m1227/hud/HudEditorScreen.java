@@ -180,6 +180,7 @@ public final class HudEditorScreen extends GuiScreen {
         }
         drawLayoutBar(mx, my);
         drawPresetBar(mx, my);
+        drawStyleBar(mx, my);
         String help = "Drag to move  ·  Arrows nudge (Shift x10)  ·  C centre  ·  H hide  ·  Scroll resize  ·  Right-click reset  ·  Middle-click lock  ·  Ctrl+Z undo  ·  P preview  ·  Esc save";
         float hw = Gfx.textWidth(help);
         Gfx.roundedRect((width - hw) / 2f - 8, height - 20, hw + 16, 14, 7, Gfx.alpha(0xFF0B0C11, 0.85f));
@@ -191,6 +192,7 @@ public final class HudEditorScreen extends GuiScreen {
     protected void mouseClicked(int mx, int my, int button) throws IOException {
         if (preview) return;
         if (button == 0 && clickPresetBar(mx, my)) return;
+        if (button == 0 && clickStyleBar(mx, my)) return;
         float[][] cr = chipRects();
         for (int i = 0; i < chips.size(); i++) {
             float[] r = cr[i];
@@ -447,6 +449,39 @@ public final class HudEditorScreen extends GuiScreen {
                 HudLayouts.applyPreset(HudLayouts.PRESETS[i]);
                 selected = null;
             }
+            return true;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------- styles
+
+    private float[] styleRect(int i) {
+        float gap = 4f, total = 0f;
+        for (String t : HudLayouts.STYLES) total += Gfx.textWidth(t) + 14 + gap;
+        total -= gap;
+        float x = (width - total) / 2f;
+        for (int k = 0; k < i; k++) x += Gfx.textWidth(HudLayouts.STYLES[k]) + 14 + gap;
+        return new float[]{x, height - 76, Gfx.textWidth(HudLayouts.STYLES[i]) + 14};
+    }
+
+    private void drawStyleBar(int mx, int my) {
+        float[] first = styleRect(0);
+        Gfx.text("Style (all)", first[0] - Gfx.textWidth("Style (all)") - 8, first[1] + 3.5f, 0xFF7A7F8D);
+        for (int i = 0; i < HudLayouts.STYLES.length; i++) {
+            float[] r = styleRect(i);
+            boolean over = mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + 14;
+            Gfx.roundedRect(r[0], r[1], r[2], 14, 7, Gfx.alpha(over ? accent() : 0xFF15171F, over ? 0.9f : 0.85f));
+            Gfx.text(HudLayouts.STYLES[i], r[0] + 7, r[1] + 3.5f, over ? 0xFFFFFFFF : 0xFFA9ADBA);
+        }
+    }
+
+    private boolean clickStyleBar(int mx, int my) {
+        for (int i = 0; i < HudLayouts.STYLES.length; i++) {
+            float[] r = styleRect(i);
+            if (mx < r[0] || mx > r[0] + r[2] || my < r[1] || my > r[1] + 14) continue;
+            pushUndo(false);
+            HudLayouts.applyStyle(HudLayouts.STYLES[i]);
             return true;
         }
         return false;
