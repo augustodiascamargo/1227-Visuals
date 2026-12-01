@@ -52,3 +52,11 @@ Captions are small, upper case and FAINT.
 - One accent colour, no gradients on controls, borders at most 0.6 units.
 - Text from servers (MOTD, disconnect messages) keeps Minecraft's font so its colour codes still show.
 - Every 1227 screen keeps a way to reach the original Minecraft screen (eye icon or "Classic ..." button).
+
+## 1.28: Graphite, grid and HUD
+- **Graphite** is the default menu style: a dark, nearly opaque charcoal window (blur behind it), cards a step lighter with a 1-unit white 8% border. A card that is on gets a brighter border, a faint accent wash on top, a check mark and a bold name.
+- **Module grid:** two columns of 40-unit cards (name, description, switch). Star, gear and key bind fade in on hover; a bound key always shows. Client › Module layout switches back to the list.
+- **HUD:** dark solid plates (72%) and the smooth typeface by default (Interface › HUD font). Segmented plates (Watermark "Split", Info Bar "Segmented") separate values with thin 18% white dividers: numbers bold, units small and quiet.
+- **Module List:** rows sorted longest first, glued to the nearest screen edge, accent bar on the outer edge, slide and fade in/out.
+- **Positions** are fractions of the free space, so anything touching an edge keeps touching it at every resolution and GUI scale.
+- **Small screens:** 1227 screens lay out in at least 480x300 GUI units and are drawn scaled down when the real space is smaller.

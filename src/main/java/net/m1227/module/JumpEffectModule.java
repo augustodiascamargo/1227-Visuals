@@ -61,7 +61,9 @@ public final class JumpEffectModule extends Module {
         if (p == null) return;
         boolean ground = p.onGround;
         if (onJump.on() && wasGround && !ground && p.motionY > 0.2 && !p.capabilities.isFlying) {
-            play(style.get(), p.posX, p.posY, p.posZ, 1f);
+            // 1.28: the tick that leaves the ground has already moved the player ~0.42 up; the
+            // effect belongs where the jump started (start of this tick), on the ground
+            play(style.get(), p.prevPosX, p.prevPosY, p.prevPosZ, 1f);
         }
         if (!ground) maxFall = Math.max(maxFall, p.fallDistance);
         if (!wasGround && ground) {

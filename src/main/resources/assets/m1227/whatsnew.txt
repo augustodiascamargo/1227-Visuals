@@ -1,3 +1,4 @@
+New Graphite look, module grid, Module List HUD, smooth HUD font; HUD stays glued to screen edges at any resolution
 Competitive Mode options apply live; music volume reacts at once; HUD styles, borders and corner radius
 Menu character fixed (slim and old skins too); HUD editor: ready layouts, undo, preview
 Item glow redrawn with the real sword itself: no more second sword of light; new Aura style

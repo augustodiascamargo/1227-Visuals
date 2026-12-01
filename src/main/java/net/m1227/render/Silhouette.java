@@ -41,9 +41,7 @@ public final class Silhouette {
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_OPERAND0_ALPHA, GL11.GL_SRC_ALPHA);
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE1_ALPHA, GL13.GL_CONSTANT);
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_OPERAND1_ALPHA, GL11.GL_SRC_ALPHA);
-        java.nio.FloatBuffer c = org.lwjgl.BufferUtils.createFloatBuffer(16);
-        c.put(((rgb >> 16) & 255) / 255f).put(((rgb >> 8) & 255) / 255f).put((rgb & 255) / 255f).put(alpha).flip();
-        GL11.glTexEnv(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_COLOR, c);
+        envColor(rgb, alpha);
     }
 
     /**
@@ -63,9 +61,16 @@ public final class Silhouette {
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_OPERAND0_ALPHA, GL11.GL_SRC_ALPHA);
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE1_ALPHA, GL13.GL_CONSTANT);
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_OPERAND1_ALPHA, GL11.GL_SRC_ALPHA);
-        java.nio.FloatBuffer c = org.lwjgl.BufferUtils.createFloatBuffer(16);
-        c.put(((rgb >> 16) & 255) / 255f).put(((rgb >> 8) & 255) / 255f).put((rgb & 255) / 255f).put(alpha).flip();
-        GL11.glTexEnv(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_COLOR, c);
+        envColor(rgb, alpha);
+    }
+
+    /** Reused for every call (render thread only): one direct buffer instead of one per entity per frame. */
+    private static final java.nio.FloatBuffer ENV = org.lwjgl.BufferUtils.createFloatBuffer(16);
+
+    private static void envColor(int rgb, float alpha) {
+        ENV.clear();
+        ENV.put(((rgb >> 16) & 255) / 255f).put(((rgb >> 8) & 255) / 255f).put((rgb & 255) / 255f).put(alpha).flip();
+        GL11.glTexEnv(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_COLOR, ENV);
     }
 
     public static void end() {

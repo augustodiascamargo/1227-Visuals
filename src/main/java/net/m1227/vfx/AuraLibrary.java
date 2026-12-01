@@ -65,10 +65,11 @@ public final class AuraLibrary {
         else if (style.equals("Rings")) rings(ps, cx, cy, cz, h, rad, t, n, q, st, p);
         else if (style.equals("Crystals")) AuraShapes.crystals(ps, cx, cy, cz, h, rad + 0.2f, Math.max(2, Math.round(n * q)), p.size, p.speed, p.c0, p.c1, p.alpha);
         else if (style.equals("Magic Circle")) {
-            AuraShapes.magicCircle(ps, cx, cy, cz, rad * 1.6f, p.speed, p.c0, p.c1, p.alpha);
+            // the circle stays on the ground while the target jumps (the halo follows the body)
+            AuraShapes.magicCircle(ps, cx, floorY(e, cx, cy, cz), cz, rad * 1.6f, p.speed, p.c0, p.c1, p.alpha);
             AuraShapes.halo(ps, cx, cy, cz, h, rad, p.speed, p.c0, p.c1, p.alpha);
         } else if (style.equals("Chains")) chains(ps, cx, cy, cz, h, rad, t, q, p);
-        else if (style.equals("Rune Circle")) runeCircle(ps, cx, cy, cz, h, rad, t, p);
+        else if (style.equals("Rune Circle")) runeCircle(ps, cx, cy, floorY(e, cx, cy, cz), cz, h, rad, t, p);
         else if (style.equals("Halo Stack")) haloStack(ps, cx, cy, cz, h, rad, t, p);
         else if (style.equals("Gyro Rings")) gyro(cx, cy + h * 0.55, cz, rad * 1.15, t, p);
         else if (style.equals("Lightning Cage")) lightningCage(ps, cx, cy, cz, h, rad, st, p);
@@ -87,6 +88,24 @@ public final class AuraLibrary {
         else if (style.equals("Light Pillars")) pillars(ps, cx, cy, cz, h, rad, t, st, p);
         else if (AuraStyles2.has(style)) AuraStyles2.draw(style, ps, cx, cy, cz, h, rad, t, n, q, st, p);
         else targetLock(cx, cy, cz, h, rad, t, p);
+    }
+
+    /**
+     * Top of the ground under an airborne entity (up to 3 blocks down), so floor decals do not
+     * float when the target jumps or get knocked up. Its own feet height when it stands on
+     * something or nothing solid is close below.
+     */
+    static double floorY(Entity e, double cx, double cy, double cz) {
+        if (e.onGround || e.worldObj == null) return cy;
+        net.minecraft.world.World w = e.worldObj;
+        int bx = (int) Math.floor(cx), bz = (int) Math.floor(cz), top = (int) Math.floor(cy);
+        for (int y = top; y >= top - 3; y--) {
+            net.minecraft.util.BlockPos pos = new net.minecraft.util.BlockPos(bx, y, bz);
+            net.minecraft.block.state.IBlockState s = w.getBlockState(pos);
+            net.minecraft.util.AxisAlignedBB bb = s.getBlock().getCollisionBoundingBox(w, pos, s);
+            if (bb != null && bb.maxY <= cy + 1e-3) return bb.maxY;
+        }
+        return cy;
     }
 
     // ---------------------------------------------------------- emitters
@@ -212,10 +231,11 @@ public final class AuraLibrary {
         }
     }
 
-    private static void runeCircle(ParticleSystem ps, double cx, double cy, double cz, float h, float rad, double t, Params p) {
+    /** fy: ground under the target (the circle); cy: its feet (the orbiting runes follow the body). */
+    private static void runeCircle(ParticleSystem ps, double cx, double cy, double fy, double cz, float h, float rad, double t, Params p) {
         float pulse = (float) (0.85 + 0.15 * Math.sin(t * 2.0));
-        AuraShapes.sprite(ps, Sprite.RUNE, cx, cy + 0.03, cz, rad * 1.7f, (float) (t * 0.5), true, p.c0, p.alpha * pulse);
-        AuraShapes.sprite(ps, Sprite.GLOW, cx, cy + 0.035, cz, rad * 2f, 0f, true, p.c1, p.alpha * 0.25f);
+        AuraShapes.sprite(ps, Sprite.RUNE, cx, fy + 0.03, cz, rad * 1.7f, (float) (t * 0.5), true, p.c0, p.alpha * pulse);
+        AuraShapes.sprite(ps, Sprite.GLOW, cx, fy + 0.035, cz, rad * 2f, 0f, true, p.c1, p.alpha * 0.25f);
         for (int i = 0; i < 3; i++) {
             double a = -t * 0.9 + i * TAU / 3;
             AuraShapes.sprite(ps, Sprite.RUNE, cx + Math.cos(a) * rad * 1.1, cy + h * 0.6 + Math.sin(t * 2 + i) * 0.08,

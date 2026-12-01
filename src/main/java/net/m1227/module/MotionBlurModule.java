@@ -33,6 +33,8 @@ public final class MotionBlurModule extends Module {
     private long lastNanos;
     private float lastYaw, lastPitch;
     private int frame;
+    /** Reused every frame (direct buffers are costly to allocate and live off the Java heap). */
+    private static final java.nio.FloatBuffer PROJ = org.lwjgl.BufferUtils.createFloatBuffer(16), MODEL = org.lwjgl.BufferUtils.createFloatBuffer(16);
 
     public MotionBlurModule() {
         super("Motion Blur", "Blur on fast camera turns and movement.", Category.CAMERA, false);
@@ -95,10 +97,18 @@ public final class MotionBlurModule extends Module {
         float strength = Math.min(limit.f(), amount) * intensity.f();
         // how much of the old image survives this frame (per 1/60 s, corrected for frame time)
         float retain = strength <= 0.01f ? 0f : (float) Math.pow(strength, dt * 60f);
+        if (retain <= 0.001f) {
+            // 1.28: nothing to blur (a still camera in Dynamic mode): no full-screen copies at all.
+            // The buffer is primed again from the current frame when the blur comes back.
+            primed = false;
+            return;
+        }
         frame++;
         boolean skip = quality.is("Performance") && (frame & 1) == 1 && primed;
 
-        java.nio.FloatBuffer proj = org.lwjgl.BufferUtils.createFloatBuffer(16), model = org.lwjgl.BufferUtils.createFloatBuffer(16);
+        java.nio.FloatBuffer proj = PROJ, model = MODEL;
+        proj.clear();
+        model.clear();
         GL11.glGetFloat(GL11.GL_PROJECTION_MATRIX, proj);
         GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, model);
         GlStateManager.matrixMode(GL11.GL_PROJECTION);
@@ -121,7 +131,7 @@ public final class MotionBlurModule extends Module {
         // 1) mix the new frame into the accumulation buffer
         if (!skip) {
             accum.bindFramebuffer(true);
-            if (!primed || retain <= 0.001f) {
+            if (!primed) {
                 GlStateManager.disableBlend();
                 quad(main, w, h, 1f);
                 primed = true;
@@ -133,10 +143,8 @@ public final class MotionBlurModule extends Module {
         }
         // 2) put the blended image back on screen (opaque, so nothing can darken)
         main.bindFramebuffer(true);
-        if (retain > 0.001f) {
-            GlStateManager.disableBlend();
-            quad(accum, w, h, 1f);
-        }
+        GlStateManager.disableBlend();
+        quad(accum, w, h, 1f);
 
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1, 0);
@@ -147,8 +155,10 @@ public final class MotionBlurModule extends Module {
         GlStateManager.enableDepth();
         GlStateManager.enableCull();
         GlStateManager.matrixMode(GL11.GL_PROJECTION);
+        proj.rewind();
         GL11.glLoadMatrix(proj);
         GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+        model.rewind();
         GL11.glLoadMatrix(model);
     }
 
