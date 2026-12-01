@@ -15,7 +15,8 @@ group = "net.m1227"
 archivesBaseName = "1227"
 
 sourceCompatibility = targetCompatibility = "1.8"
-compileJava.options.encoding = 'UTF-8'
+// every compile task (main and tests) reads the sources as UTF-8, whatever the machine's locale
+tasks.withType(JavaCompile) { options.encoding = 'UTF-8' }
 
 repositories {
     mavenCentral()
@@ -27,6 +28,7 @@ dependencies {
 }
 
 test {
+    systemProperty "file.encoding", "UTF-8"
     testLogging {
         events "passed", "failed"
         exceptionFormat "full"
