@@ -351,9 +351,9 @@ public class ClickGui extends GuiScreen {
             if (!c.group.equals(lastGroup)) {
                 lastGroup = c.group;
                 Gfx.weight(TtfFont.MEDIUM);
-                Gfx.textScaled(c.group, wx + 18, cy + 4, 0.7f, Gfx.alpha(DIM, 0.75f * o));
+                Gfx.textScaled(c.group, wx + 18, cy + 3, 0.7f, Gfx.alpha(DIM, 0.75f * o));
                 Gfx.weight(TtfFont.REGULAR);
-                cy += 15;
+                cy += 13;
             }
             int on = 0;
             for (Module m : ModuleManager.inCategory(c)) {
@@ -397,7 +397,8 @@ public class ClickGui extends GuiScreen {
 
     /** One sidebar row; icon < 0 draws a star. Returns the next y. */
     private float sideItem(float wx, float cy, int mx, int my, float o, Object key, int icon, String label, int count, boolean sel, Click click) {
-        float bx = wx + 10, by = cy, bw = SIDE - 20, bh = 20;
+        // 1.28: 19-unit rows so all 15 categories fit above the profile footer
+        float bx = wx + 10, by = cy, bw = SIDE - 20, bh = 18;
         boolean hov = in(mx, my, bx, by, bw, bh);
         float[] a = state(key);
         a[0] += ((sel ? 1f : 0f) - a[0]) * ease;
@@ -413,16 +414,16 @@ public class ClickGui extends GuiScreen {
         if (icon < 0) Gfx.star(bx + 13, by + bh / 2f, 4.5f, true, Gfx.alpha(Gfx.mix(WARN, WHITE, a[0]), o));
         else Icons.draw(icon, bx + 13, by + bh / 2f, ic);
         Gfx.weight(sel ? TtfFont.MEDIUM : TtfFont.REGULAR);
-        Gfx.text(label, bx + 26, by + 6, Gfx.alpha(Gfx.mix(DIM, WHITE, Math.max(a[0], a[1] * 0.7f)), o));
+        Gfx.text(label, bx + 26, by + 5, Gfx.alpha(Gfx.mix(DIM, WHITE, Math.max(a[0], a[1] * 0.7f)), o));
         Gfx.weight(TtfFont.REGULAR);
         if (count > 0) {
             String n = String.valueOf(count);
             float nw = Gfx.textWidth(n, 0.75f) + 8;
-            Gfx.roundedRect(bx + bw - nw - 5, by + 5, nw, 10, 5, Gfx.alpha(a[0] > 0.5f ? 0x33FFFFFF : 0x14FFFFFF, o));
-            Gfx.textScaled(n, bx + bw - nw - 1, by + 6.6f, 0.75f, Gfx.alpha(a[0] > 0.5f ? WHITE : DIM, o));
+            Gfx.roundedRect(bx + bw - nw - 5, by + 4, nw, 10, 5, Gfx.alpha(a[0] > 0.5f ? 0x33FFFFFF : 0x14FFFFFF, o));
+            Gfx.textScaled(n, bx + bw - nw - 1, by + 5.6f, 0.75f, Gfx.alpha(a[0] > 0.5f ? WHITE : DIM, o));
         }
         hits.add(new Hit(bx, by, bw, bh, false, click, null));
-        return cy + 21;
+        return cy + 19;
     }
 
     private void drawHeader(float wx, float wy, float o) {
@@ -487,7 +488,19 @@ public class ClickGui extends GuiScreen {
         Gfx.scissorOn(listX - 2, listY, listW + 4, listH);
         float y = listY - scroll;
         float cw = listW - 8;
-        for (int i = 0; i < mods.size(); i++) {
+        if (ClientModule.gridLayout()) {
+            // 1.28: two columns of compact cards (name, description, switch), like a control centre
+            float gap = 6f, colW = (cw - gap) / 2f;
+            for (int i = 0; i < mods.size(); i++) {
+                Module m = mods.get(i);
+                float[] a = modState(m);
+                a[0] = 0f;
+                a[1] += (((m.isEnabled() || !m.toggleable()) ? 1f : 0f) - a[1]) * ease;
+                float cx = listX + (i % 2) * (colW + gap), cy = y + (i / 2) * (GRID_H + gap);
+                if (cy + GRID_H >= listY && cy <= listY + listH) drawGridCard(m, a, cx, cy, colW, GRID_H, mx, my, o);
+            }
+            y += ((mods.size() + 1) / 2) * (GRID_H + gap);
+        } else for (int i = 0; i < mods.size(); i++) {
             Module m = mods.get(i);
             float[] a = modState(m);
             a[0] = 0f; // settings open in their own window (gear), cards stay compact
@@ -618,6 +631,117 @@ public class ClickGui extends GuiScreen {
     }
 
     private static final float RESET_ROW = 20f;
+    private static final float GRID_H = 40f;
+
+    /**
+     * Grid card: a check mark and the name in bold when the module is on, the description under it,
+     * the switch on the right. Favourite star, settings gear and key bind appear on hover (a bound
+     * key always shows). Click toggles, right-click opens the settings.
+     */
+    private void drawGridCard(final Module m, float[] a, float x, float y, float w, float h, int mx, int my, float o) {
+        boolean hover = in(mx, my, x, y, w, h) && inList(mx, my);
+        a[2] += ((hover ? 1f : 0f) - a[2]) * ease;
+        float on = m.toggleable() ? a[1] : 0f;
+        float r = 8f;
+        Gfx.roundedRect(x, y, w, h, r, Gfx.alpha(Theme.card(a[2] * 0.8f + on * 0.35f), o));
+        int cb = Theme.cardBorder(ACCENT);
+        int edge = Gfx.mix(cb != 0 ? cb : 0x14FFFFFF, Gfx.alpha(WHITE, 0.22f), Math.max(on * 0.8f, a[2] * 0.5f));
+        if (Theme.liquid()) Gfx.roundedOutlineGradient(x, y, w, h, r, 0.8f, Gfx.alpha(0x40FFFFFF, o), Gfx.alpha(0x0AFFFFFF, o));
+        else Gfx.roundedOutline(x, y, w, h, r, 0.8f, Gfx.alpha(edge, o));
+        if (on > 0.01f) Gfx.gradient(x + r, y + 0.5f, w - 2 * r, h * 0.5f, Gfx.alpha(ACCENT, 0.07f * on * o), 0x00000000);
+
+        hits.add(new Hit(x, y, w, h, true, new Click() {
+            @Override
+            public void on(float cx, int b) {
+                if (b == 0 && m.toggleable()) m.toggle();
+                else if (b == 1 || (b == 0 && !m.toggleable())) openSettings(m);
+            }
+        }, null));
+
+        // right side: switch (or a gear for modules that are always on)
+        float right = x + w - 10;
+        if (m.toggleable()) {
+            float swW = 26, swH = 14, swX = right - swW, swY = y + (h - swH) / 2f;
+            Gfx.roundedRect(swX, swY, swW, swH, 7, Gfx.alpha(Gfx.mix(TRACK, ACCENT, a[1]), o));
+            float kx = swX + 7 + a[1] * 12;
+            Gfx.circle(kx, swY + 7, 5.6f, Gfx.alpha(0x40000000, o));
+            Gfx.circle(kx, swY + 7, 5.2f, Gfx.alpha(Gfx.mix(0xFFE9EBF2, WHITE, a[1]), o));
+            hits.add(new Hit(swX - 3, swY - 3, swW + 6, swH + 6, true, new Click() {
+                @Override
+                public void on(float cx, int b) {
+                    if (b == 0) m.toggle();
+                }
+            }, null));
+            right = swX - 8;
+        } else {
+            Icons.gear(right - 6, y + h / 2f, Gfx.alpha(hover ? WHITE : DIM, o));
+            right -= 18;
+        }
+        // hover tools: star, gear, key
+        float tools = a[2];
+        if (m.toggleable() && (binding == m || m.key != 0 || tools > 0.05f)) {
+            String ks = binding == m ? "Press a key" : (m.key == 0 ? "Bind" : keyName(m.key));
+            float kw = Gfx.textWidth(ks, 0.72f) + 10, kx = right - kw, ky = y + (h - 12) / 2f;
+            float ka = binding == m || m.key != 0 ? 1f : tools;
+            boolean clash = m.key != 0 && InputManager.conflicts(m.key, m).size() > 0;
+            Gfx.roundedRect(kx, ky, kw, 12, 6, Gfx.alpha(binding == m ? Gfx.mix(0xFF20232E, ACCENT, 0.5f) : 0x22FFFFFF, o * ka));
+            Gfx.textScaled(ks, kx + 5, ky + 3.4f, 0.72f, Gfx.alpha(binding == m ? WHITE : (clash ? WARN : DIM), o * ka));
+            hits.add(new Hit(kx - 2, ky - 2, kw + 4, 16, true, new Click() {
+                @Override
+                public void on(float cx, int b) {
+                    if (b == 0) binding = m;
+                }
+            }, null));
+            right = kx - 6;
+        }
+        if (tools > 0.05f || m.favorite) {
+            if (m.toggleable() && !m.settings().isEmpty()) {
+                float gx = right - 6;
+                boolean gh = in(lastMx, lastMy, gx - 7, y + h / 2f - 7, 14, 14);
+                Icons.gear(gx, y + h / 2f, Gfx.alpha(gh ? WHITE : DIM, o * tools));
+                hits.add(new Hit(gx - 7, y + h / 2f - 7, 14, 14, true, new Click() {
+                    @Override
+                    public void on(float cx, int b) {
+                        openSettings(m);
+                    }
+                }, null));
+                right = gx - 12;
+            }
+            float sx = right - 4;
+            boolean sh = in(lastMx, lastMy, sx - 6, y + h / 2f - 6, 12, 12);
+            if (m.favorite) Gfx.star(sx, y + h / 2f, 4.2f, true, Gfx.alpha(WARN, o));
+            else Gfx.star(sx, y + h / 2f, 4.2f, false, Gfx.alpha(sh ? TEXT : DIM, o * tools));
+            hits.add(new Hit(sx - 6, y + h / 2f - 6, 12, 12, true, new Click() {
+                @Override
+                public void on(float cx, int b) {
+                    if (b != 0) return;
+                    m.favorite = !m.favorite;
+                    ConfigManager.markDirty();
+                }
+            }, null));
+            right = sx - 9;
+        }
+
+        // name (with a check mark when on) and description
+        float tx = x + 12;
+        float nameMax = right - tx;
+        if (on > 0.02f) {
+            Gfx.check(tx, y + 9.5f, 7.5f, Gfx.alpha(Gfx.mix(DIM, WHITE, on), o * on));
+            tx += 10f * Math.min(1f, on * 1.4f);
+        }
+        Gfx.weight(on > 0.5f ? TtfFont.BOLD : TtfFont.MEDIUM);
+        Gfx.text(Gfx.trim(m.name, Math.max(10f, right - tx)), tx, y + 10f, Gfx.alpha(TEXT, o));
+        Gfx.weight(TtfFont.REGULAR);
+        String desc = Gfx.trim(m.description, Math.max(10f, nameMax) / 0.78f);
+        Gfx.textScaled(desc, x + 12, y + 23f, 0.78f, Gfx.alpha(DIM, o));
+        if (hover) {
+            if (tipShown != m) {
+                tipShown = m;
+                tipSince = System.currentTimeMillis();
+            }
+            tipModule = m;
+        }
+    }
 
     // ------------------------------------------------------------ settings window
 

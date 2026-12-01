@@ -8,17 +8,54 @@ import net.minecraft.entity.player.EntityPlayer;
 
 /** One compact pill per stat: FPS, ping, CPS and movement speed, in a row or column. */
 public final class InfoHud extends HudModule {
-    private final Setting.Bool fps, ping, cps, speed;
+    private final Setting.Bool fps, ping, cps, speed, server;
     private final Setting.Mode layout;
     private float w = 60, h = 14;
 
     public InfoHud() {
-        super("Info Bar", "FPS, ping, CPS and speed.", 0.01, 0.01);
+        super("Info Bar", "FPS, ping, CPS and speed.", 0.01, 0.085);
         fps = add(new Setting.Bool("FPS", true));
         ping = add(new Setting.Bool("Ping", true));
         cps = add(new Setting.Bool("CPS", true));
         speed = add(new Setting.Bool("Speed (blocks/s)", false));
-        layout = add(new Setting.Mode("Layout", "Row", "Row", "Column"));
+        layout = add(new Setting.Mode("Layout", "Segmented", "Segmented", "Row", "Column"));
+        server = add(new Setting.Bool("Server (Segmented)", true)).showIf(() -> layout.is("Segmented"));
+    }
+
+    /** Reused between frames: labels, values and units of the visible stats. */
+    private final String[] lbl = new String[5], val = new String[5], unit = new String[5];
+
+    /** Segmented: one plate, "215 fps | 0 ms | Singleplayer", the number bright and the unit quiet. */
+    private void drawSegmented(float x, float y, int n) {
+        float total = 7f;
+        for (int i = 0; i < n; i++) {
+            net.m1227.ui.Gfx.weight(lbl[i].isEmpty() ? net.m1227.ui.TtfFont.REGULAR : net.m1227.ui.TtfFont.BOLD);
+            float vw = Gfx.textWidth(val[i]);
+            net.m1227.ui.Gfx.weight(net.m1227.ui.TtfFont.REGULAR);
+            total += vw + (unit[i].isEmpty() ? 0f : 2.5f + Gfx.textWidth(unit[i], 0.8f)) + 7f;
+            if (i < n - 1) total += 1f + 7f;
+        }
+        w = total;
+        h = 15;
+        panel(x, y, w, h);
+        float cx = x + 7f;
+        for (int i = 0; i < n; i++) {
+            net.m1227.ui.Gfx.weight(net.m1227.ui.TtfFont.BOLD);
+            // the server name is plain text; numbers are bold
+            if (unit[i].isEmpty() && lbl[i].isEmpty()) net.m1227.ui.Gfx.weight(net.m1227.ui.TtfFont.REGULAR);
+            Gfx.text(val[i], cx, y + 4f, unit[i].isEmpty() ? 0xFFDADCE3 : value());
+            cx += Gfx.textWidth(val[i]);
+            net.m1227.ui.Gfx.weight(net.m1227.ui.TtfFont.REGULAR);
+            if (!unit[i].isEmpty()) {
+                Gfx.textScaled(unit[i], cx + 2.5f, y + 5f, 0.8f, LABEL);
+                cx += 2.5f + Gfx.textWidth(unit[i], 0.8f);
+            }
+            cx += 7f;
+            if (i < n - 1) {
+                Gfx.rect(cx, y + 3.5f, 0.75f, h - 7f, Gfx.alpha(0xFFFFFFFF, 0.18f));
+                cx += 1f + 7f;
+            }
+        }
     }
 
     @Override
@@ -47,24 +84,38 @@ public final class InfoHud extends HudModule {
     @Override
     protected void draw(float x, float y, boolean editing) {
         Minecraft mc = Minecraft.getMinecraft();
-        String[] lbl = new String[4], val = new String[4];
+        boolean seg = layout.is("Segmented");
         int n = 0;
         if (fps.on()) {
             lbl[n] = "FPS";
+            unit[n] = "fps";
             val[n++] = String.valueOf(Minecraft.getDebugFPS());
         }
         if (ping.on()) {
             int p = ping();
             lbl[n] = "PING";
-            val[n++] = p < 0 ? "-" : p + "ms";
+            unit[n] = seg ? "ms" : "";
+            val[n++] = p < 0 ? "-" : seg ? String.valueOf(p) : p + "ms";
         }
         if (cps.on()) {
             lbl[n] = "CPS";
+            unit[n] = "cps";
             val[n++] = ClickCounter.cps(0) + " | " + ClickCounter.cps(1);
         }
         if (speed.on() && mc.thePlayer != null) {
             lbl[n] = "BPS";
-            val[n++] = String.format(java.util.Locale.ROOT, "%.1f", speed(mc.thePlayer));
+            unit[n] = "b/s";
+            double sp = speed(mc.thePlayer);
+            val[n++] = (int) sp + "." + (int) (sp * 10 % 10);
+        }
+        if (seg && server.on() && n < 5) {
+            lbl[n] = "";
+            unit[n] = "";
+            val[n++] = mc.getCurrentServerData() != null ? mc.getCurrentServerData().serverIP : mc.isSingleplayer() ? "Singleplayer" : "Menu";
+        }
+        if (seg && n > 0) {
+            drawSegmented(x, y, n);
+            return;
         }
         if (n == 0) {
             w = 30;

@@ -148,6 +148,18 @@ public final class DynamicIslandModule extends Module {
     @SubscribeEvent
     public void onOverlay(RenderGameOverlayEvent.Post e) {
         if (e.type != RenderGameOverlayEvent.ElementType.ALL) return;
+        // 1.28: same smooth typeface as the HUD elements (or Minecraft's font, see Interface > HUD font)
+        float prevFont = Gfx.smoothScale();
+        if (InterfaceModule.smoothHud()) Gfx.smoothFont(e.resolution.getScaleFactor());
+        try {
+            overlay(e);
+        } finally {
+            Gfx.smoothFont(prevFont);
+            Gfx.weight(net.m1227.ui.TtfFont.REGULAR);
+        }
+    }
+
+    private void overlay(RenderGameOverlayEvent.Post e) {
         if (CinematicModule.hideNotifications()) return;
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.thePlayer == null || mc.gameSettings.showDebugInfo) return;

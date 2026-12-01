@@ -30,8 +30,11 @@ public final class ConfigManager {
     private static File file;
     private static volatile boolean dirty;
     private static long lastSave;
-    /** Current file format. 1 = up to 1.19, 2 = 1.20 (adds "client" and migrations), 3 = 1.20.2. */
-    public static final int FORMAT = 3;
+    /**
+     * Current file format. 1 = up to 1.19, 2 = 1.20 (adds "client" and migrations), 3 = 1.20.2,
+     * 4 = 1.28 (HUD positions are fractions of the free space, see HudModule#anchor).
+     */
+    public static final int FORMAT = 4;
     private static int failures;
 
     private ConfigManager() {}
@@ -224,6 +227,18 @@ public final class ConfigManager {
                     mods.add("Player FX", p);
                 }
                 mods.remove("Arrival Effects");
+            }
+        }
+        if (v < 4 && mods != null) {
+            // 1.28: HUD x/y became fractions of the free space (element glued to its edge). Older
+            // positions are marked as screen fractions; HudModule converts them on first draw, when
+            // the element's real size is known.
+            for (java.util.Map.Entry<String, JsonElement> en : mods.entrySet()) {
+                if (!en.getValue().isJsonObject()) continue;
+                JsonObject m = en.getValue().getAsJsonObject();
+                if (!m.has("settings") || !m.get("settings").isJsonObject()) continue;
+                JsonObject s = m.getAsJsonObject("settings");
+                if (s.has("x") && s.has("y") && !s.has("anchor")) s.addProperty("anchor", 0);
             }
         }
         root.addProperty("version", FORMAT);

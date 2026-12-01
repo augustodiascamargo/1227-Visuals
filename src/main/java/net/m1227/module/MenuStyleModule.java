@@ -11,7 +11,7 @@ import net.m1227.core.Setting;
  */
 public final class MenuStyleModule extends Module {
     public static MenuStyleModule INSTANCE;
-    public static final String[] STYLES = {"Liquid Glass", "Glass", "Frosted", "Aurora", "Gradient", "Solid", "Midnight", "OLED",
+    public static final String[] STYLES = {"Graphite", "Liquid Glass", "Glass", "Frosted", "Aurora", "Gradient", "Solid", "Midnight", "OLED",
             "Transparent", "Minimal", "Neon"};
 
     public final Setting.Mode style;
@@ -20,13 +20,14 @@ public final class MenuStyleModule extends Module {
     public final Setting.Bool hudFollows, sheen, motion;
 
     private boolean ui() {
-        return style.is("Glass") || style.is("Frosted") || style.is("Liquid Glass") || style.is("Aurora") || style.is("Gradient");
+        return style.is("Graphite") || style.is("Glass") || style.is("Frosted") || style.is("Liquid Glass") || style.is("Aurora") || style.is("Gradient");
     }
 
     public MenuStyleModule() {
-        super("Menu Style", "11 menu styles: liquid glass, aurora, gradient, midnight, OLED, neon and more.", Category.SETTINGS, false);
+        super("Menu Style", "12 menu styles: graphite, liquid glass, aurora, gradient, midnight, OLED, neon and more.", Category.SETTINGS, false);
         INSTANCE = this;
-        style = add(new Setting.Mode("Style", "Liquid Glass", STYLES));
+        // 1.28: Graphite (dark, quiet, readable over any sky) is the default look; saved choices are kept
+        style = add(new Setting.Mode("Style", "Graphite", STYLES));
         tint = add(new Setting.Col("Tint", 0x0E1018));
         opacity = add(new Setting.Num("Panel opacity", 1.0, 0.2, 1.5, 0.05, "x"));
         blur = add(new Setting.Num("Blur strength", 1.0, 0.0, 2.0, 0.1, "x"))

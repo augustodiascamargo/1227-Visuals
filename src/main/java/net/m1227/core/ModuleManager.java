@@ -103,6 +103,7 @@ public final class ModuleManager {
         register(new net.m1227.hud.VisualizerHud());
         register(new net.m1227.hud.InventoryHud());
         register(new net.m1227.hud.KeybindsHud());
+        register(new net.m1227.hud.ModuleListHud());
         register(new net.m1227.hud.PackDisplayHud());
         register(new net.m1227.hud.FoodHud());
         register(new net.m1227.hud.PvpPerfHud());

@@ -208,7 +208,7 @@ public final class MainMenuScreen extends UiScreen {
         Ui.glassCard(px, py, pw, 44);
         face(name, px + 10, py + 10, 24);
         Ui.textMedium(Gfx.trim(name, pw - 60), px + 42, py + 12, DS.T_BODY, DS.TEXT);
-        Ui.text("Signed in with the Minecraft launcher", px + 42, py + 24, 0.72f, DS.FAINT);
+        Ui.text(Gfx.trim("Signed in with the Minecraft launcher", (pw - 52) / 0.72f), px + 42, py + 24, 0.72f, DS.FAINT);
 
         List<String> news = whatsNew();
         if (InterfaceModule.INSTANCE != null && !InterfaceModule.INSTANCE.changelog.on() || news.isEmpty() || withCharacter) return;

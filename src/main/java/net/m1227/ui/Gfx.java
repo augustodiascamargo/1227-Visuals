@@ -218,6 +218,13 @@ public final class Gfx {
     }
 
     /** Five-point star, filled (triangle fan) or outlined. */
+    /** Check mark drawn as two strokes (the bundled typeface has no glyph for it), size ~ one line of text. */
+    public static void check(float x, float y, float size, int argb) {
+        float k = size / 8f, w = Math.max(0.9f, 1.25f * k);
+        line(x + 0.6f * k, y + 4.4f * k, x + 2.9f * k, y + 6.7f * k, w, argb);
+        line(x + 2.9f * k, y + 6.7f * k, x + 7.4f * k, y + 1.6f * k, w, argb);
+    }
+
     public static void star(float cx, float cy, float r, boolean filled, int argb) {
         if ((argb >>> 24) == 0) return;
         float[] px = new float[10], py = new float[10];
@@ -413,6 +420,15 @@ public final class Gfx {
 
     public static boolean smooth() {
         return smoothPxPerUnit > 0f;
+    }
+
+    /** Current smooth-font scale (0 = Minecraft's font), to restore it after drawing something nested. */
+    public static float smoothScale() {
+        return smoothPxPerUnit;
+    }
+
+    public static String currentWeight() {
+        return weight;
     }
 
     /** Regular / Medium / Bold / Light for the following text calls (smooth font only). */

@@ -15,7 +15,7 @@ import net.m1227.core.Setting;
 public final class InterfaceModule extends Module {
     public static InterfaceModule INSTANCE;
     public final Setting.Bool mainMenu, pauseMenu, servers, worlds, character, walkIn, options, death, disconnect, restyle, parallax, changelog, pauseBlur;
-    public final Setting.Mode background, layout, intro, introWhen;
+    public final Setting.Mode background, layout, intro, introWhen, hudFont;
     public final Setting.Text image, title;
     public final Setting.Bool customTitle;
     private String appliedTitle;
@@ -48,6 +48,8 @@ public final class InterfaceModule extends Module {
         parallax = add(new Setting.Bool("Background follows the mouse", true));
         changelog = add(new Setting.Bool("Show what's new on the main menu", true));
         pauseBlur = add(new Setting.Bool("Blur the game behind the pause menu", true));
+        // 1.28: the HUD uses the same smooth typeface as the menus (Minecraft's pixel font on request)
+        hudFont = add(new Setting.Mode("HUD font", "Smooth", "Smooth", "Minecraft"));
         customTitle = add(new Setting.Bool("Custom window title", true));
         title = add(new Setting.Text("Window title", "1227 Client \u00b7 Minecraft 1.8.9", 60, "text of the game window's title bar"))
                 .showIf(() -> customTitle.on());
@@ -68,6 +70,11 @@ public final class InterfaceModule extends Module {
     @Override
     public boolean toggleable() {
         return false;
+    }
+
+    /** True when HUD elements draw their text with the smooth 1227 typeface. */
+    public static boolean smoothHud() {
+        return INSTANCE == null || INSTANCE.hudFont.is("Smooth");
     }
 
     public static boolean on(Setting.Bool b) {

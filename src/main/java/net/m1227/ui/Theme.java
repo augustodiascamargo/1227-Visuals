@@ -11,7 +11,7 @@ public final class Theme {
     }
 
     public static String style() {
-        return m() == null ? "Glass" : m().style.get();
+        return m() == null ? "Graphite" : m().style.get();
     }
 
     public static boolean is(String s) {
@@ -20,7 +20,7 @@ public final class Theme {
 
     /** Frosted background (Minecraft's blur shader + glass copy behind panels). */
     public static boolean blur() {
-        return (is("Glass") || is("Frosted") || is("Aurora") || is("Gradient") || liquid()) && blurAmount() > 0.01f;
+        return (is("Graphite") || is("Glass") || is("Frosted") || is("Aurora") || is("Gradient") || liquid()) && blurAmount() > 0.01f;
     }
 
     /** Apple-style liquid glass: very clear, magnified background, bright specular rim. */
@@ -71,6 +71,7 @@ public final class Theme {
     /** Main window fill (drawn over the glass copy when blurred). */
     public static int window() {
         String s = style();
+        if (s.equals("Graphite")) return a(Gfx.mix(tint(), 0xFF1A1B21, 0.7f), 0.93f);
         if (s.equals("Liquid Glass")) return a(tint(), 0.22f);
         if (s.equals("Glass")) return a(tint(), 0.42f);
         if (s.equals("Frosted")) return a(tint(), 0.72f);
@@ -85,6 +86,7 @@ public final class Theme {
 
     public static int sidebar() {
         String s = style();
+        if (s.equals("Graphite")) return a(0xFF000000, 0.16f);
         if (s.equals("Liquid Glass")) return a(0xFFFFFFFF, 0.05f);
         if (s.equals("Glass")) return a(0xFFFFFFFF, 0.035f);
         if (s.equals("Frosted")) return a(0xFF000000, 0.18f);
@@ -98,6 +100,7 @@ public final class Theme {
 
     public static int card(float hover) {
         String s = style();
+        if (s.equals("Graphite")) return a(Gfx.mix(0xFF222329, 0xFF2D2E35, Math.min(1f, hover)), 0.96f);
         if (s.equals("Liquid Glass")) return a(0xFFFFFFFF, 0.07f + 0.05f * hover);
         if (s.equals("Glass")) return a(0xFFFFFFFF, 0.045f + 0.04f * hover);
         if (s.equals("Frosted")) return a(0xFFFFFFFF, 0.035f + 0.035f * hover);
@@ -113,6 +116,7 @@ public final class Theme {
     public static int cardBorder(int accent) {
         String s = style();
         float b = border();
+        if (s.equals("Graphite")) return Gfx.alpha(0xFFFFFFFF, 0.08f * b);
         if (s.equals("Liquid Glass")) return Gfx.alpha(0xFFFFFFFF, 0.16f * b);
         if (s.equals("Glass")) return Gfx.alpha(0xFFFFFFFF, 0.09f * b);
         if (s.equals("Frosted")) return Gfx.alpha(0xFFFFFFFF, 0.06f * b);
@@ -128,6 +132,7 @@ public final class Theme {
     public static int windowBorder(int accent) {
         String s = style();
         float b = border();
+        if (s.equals("Graphite")) return Gfx.alpha(0xFFFFFFFF, 0.10f * b);
         if (s.equals("Liquid Glass")) return Gfx.alpha(0xFFFFFFFF, 0.30f * b);
         if (s.equals("Glass")) return Gfx.alpha(0xFFFFFFFF, 0.18f * b);
         if (s.equals("Frosted")) return Gfx.alpha(0xFFFFFFFF, 0.12f * b);

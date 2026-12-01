@@ -36,6 +36,8 @@ public final class ClientModule extends Module {
     public final Setting.Col accent2;
     public final Setting.Num accentSpeed;
     public final Setting.Num menuScale, animSpeed;
+    /** 1.28: modules as a two-column grid of cards (default) or the older one-column list. */
+    public final Setting.Mode moduleLayout;
     public final Setting.Bool glass;
 
     public ClientModule() {
@@ -57,6 +59,7 @@ public final class ClientModule extends Module {
         accentSpeed = add(new Setting.Num("Accent animation speed", 1.0, 0.2, 3.0, 0.1, "x")).showIf(() -> !accentMode.is("Static"));
         menuScale = add(new Setting.Num("Menu scale", 1.0, 0.75, 1.25, 0.05, "x"));
         animSpeed = add(new Setting.Num("Animation speed", 1.0, 0.5, 2.0, 0.1, "x"));
+        moduleLayout = add(new Setting.Mode("Module layout", "Grid", "Grid", "List"));
         glass = add(new Setting.Bool("Glass effects (blur behind menus)", true)).showIf(() -> false); // moved to Menu Style
         handMode = add(new Setting.Mode("First-person hand", "1227", "1227", "Compatibility"));
         add(new Setting.Action("Edit HUD layout", new Runnable() {
@@ -143,6 +146,10 @@ public final class ClientModule extends Module {
 
     public static boolean glass() {
         return INSTANCE == null || INSTANCE.glass.on();
+    }
+
+    public static boolean gridLayout() {
+        return INSTANCE == null || INSTANCE.moduleLayout.is("Grid");
     }
 
     public static float animSpeed() {

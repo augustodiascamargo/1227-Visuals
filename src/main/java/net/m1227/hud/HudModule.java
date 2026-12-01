@@ -27,6 +27,13 @@ public abstract class HudModule extends Module {
     protected final Setting.Num radius;
     protected final Setting.Mode border;
     protected final Setting.Bool accentText;
+    /**
+     * 1.28: how x/y are read. 1 (current) = fraction of the free space (screen size minus the
+     * element), so an element placed against an edge stays against it at any resolution, GUI scale
+     * or content width (a list that grows, a longer server name). 0 = fraction of the screen
+     * (configs and layouts from before 1.28); converted on the first draw.
+     */
+    public final Setting.Num anchor;
     private final double defX, defY;
 
     protected HudModule(String name, String description, double x, double y) {
@@ -36,13 +43,15 @@ public abstract class HudModule extends Module {
         posX = add(new Setting.Num("x", x, 0, 1, 0.0001, "")).showIf(() -> false);
         posY = add(new Setting.Num("y", y, 0, 1, 0.0001, "")).showIf(() -> false);
         scale = add(new Setting.Num("Scale", 1.0, 0.5, 2.5, 0.05, "x"));
-        background = add(new Setting.Mode("Background", "Liquid Glass", "Liquid Glass", "Glass", "Solid", "Accent bar", "Outline", "Gradient", "Neon", "None"));
-        bgOpacity = add(new Setting.Num("Background opacity", 0.55, 0.0, 1.0, 0.05, "")).showIf(() -> !background.is("None"));
+        // 1.28: quiet dark plates by default (readable over snow and bright skies); glass stays one click away
+        background = add(new Setting.Mode("Background", "Solid", "Liquid Glass", "Glass", "Solid", "Accent bar", "Outline", "Gradient", "Neon", "None"));
+        bgOpacity = add(new Setting.Num("Background opacity", 0.72, 0.0, 1.0, 0.05, "")).showIf(() -> !background.is("None"));
         radius = add(new Setting.Num("Corner radius", 4.0, 0.0, 8.0, 0.5, "px")).showIf(() -> !background.is("None"));
         border = add(new Setting.Mode("Border", "Style default", "Style default", "None", "Subtle", "Accent", "Neon glow"))
                 .showIf(() -> !background.is("None"));
         accentText = add(new Setting.Bool("Accent colored values", true));
         locked = add(new Setting.Bool("Lock position", false));
+        anchor = add(new Setting.Num("anchor", 1, 0, 1, 1, "")).showIf(() -> false);
     }
 
     /** Unscaled size in GUI pixels. */
@@ -61,26 +70,62 @@ public abstract class HudModule extends Module {
     public void resetPosition() {
         posX.set(defX);
         posY.set(defY);
+        anchor.set(1.0);
         scale.set(1.0);
     }
 
+    private boolean legacy() {
+        return anchor.f() < 0.5f;
+    }
+
+    /** Left edge on screen: always inside the screen, whatever the resolution or the element's width. */
     public float screenX(ScaledResolution sr) {
-        float w = width() * scale.f();
-        return Math.max(0f, Math.min(sr.getScaledWidth() - w, posX.f() * sr.getScaledWidth()));
+        return place(posX.f(), sr.getScaledWidth(), width() * scale.f());
     }
 
     public float screenY(ScaledResolution sr) {
-        float h = height() * scale.f();
-        return Math.max(0f, Math.min(sr.getScaledHeight() - h, posY.f() * sr.getScaledHeight()));
+        return place(posY.f(), sr.getScaledHeight(), height() * scale.f());
+    }
+
+    private float place(float f, float screen, float size) {
+        float free = Math.max(0f, screen - size);
+        float v = legacy() ? f * screen : f * free;
+        return Math.max(0f, Math.min(free, v));
+    }
+
+    /** Moves the element so its top-left corner is at (x, y) on a screen of sw x sh (GUI pixels). */
+    public void moveTo(float x, float y, float sw, float sh) {
+        float fx = sw - width() * scale.f(), fy = sh - height() * scale.f();
+        posX.set(fx > 0.5f ? clamp01(x / fx) : 0.0);
+        posY.set(fy > 0.5f ? clamp01(y / fy) : 0.0);
+        anchor.set(1.0);
+    }
+
+    private static double clamp01(float v) {
+        return Float.isNaN(v) ? 0.0 : Math.max(0.0, Math.min(1.0, v));
     }
 
     public void render(ScaledResolution sr, boolean editing) {
         if (!editing && !hasContent()) return;
         float s = scale.f();
+        float x = screenX(sr), y = screenY(sr);
         GlStateManager.pushMatrix();
         GlStateManager.scale(s, s, 1f);
-        draw(screenX(sr) / s, screenY(sr) / s, editing);
-        GlStateManager.popMatrix();
+        // smooth text rasterised for the element's real on-screen size; the caller's font state is restored after
+        float prevFont = Gfx.smoothScale();
+        String prevWeight = Gfx.currentWeight();
+        if (net.m1227.module.InterfaceModule.smoothHud()) Gfx.smoothFont(sf() * s);
+        else Gfx.vanillaFont();
+        Gfx.weight(net.m1227.ui.TtfFont.REGULAR);
+        try {
+            draw(x / s, y / s, editing);
+        } finally {
+            Gfx.smoothFont(prevFont);
+            Gfx.weight(prevWeight);
+            GlStateManager.popMatrix();
+        }
+        // a position from before 1.28: keep the element where it is, stored the new way (its size is known now)
+        if (legacy()) moveTo(x, y, sr.getScaledWidth(), sr.getScaledHeight());
         GlStateManager.color(1f, 1f, 1f, 1f);
         org.lwjgl.opengl.GL11.glColor4f(1f, 1f, 1f, 1f); // raw glColor calls bypass GlStateManager's cache
     }

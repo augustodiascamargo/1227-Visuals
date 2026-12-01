@@ -24,6 +24,8 @@ public final class TtfFont {
     public static final String REGULAR = "Regular", MEDIUM = "Medium", BOLD = "Bold", LIGHT = "Light";
     private static final Map<String, Font> BASE = new HashMap<String, Font>();
     private static final Map<String, TtfFont> CACHE = new HashMap<String, TtfFont>();
+    /** Same atlases as CACHE, indexed by weight * 97 + px, for the four built-in weights. */
+    private static final TtfFont[] FAST = new TtfFont[4 * 97];
     private static final String EXTRA = "…★✓•→←❤";
     private static boolean broken;
 
@@ -42,6 +44,12 @@ public final class TtfFont {
     public static TtfFont get(String weight, int px) {
         if (broken) return null;
         px = Math.max(6, Math.min(96, px));
+        // 1.28: allocation-free fast path (every text draw lands here, in the menu and now the HUD)
+        int wi = weight == REGULAR ? 0 : weight == MEDIUM ? 1 : weight == BOLD ? 2 : weight == LIGHT ? 3 : -1;
+        if (wi >= 0) {
+            TtfFont hit = FAST[wi * 97 + px];
+            if (hit != null) return hit;
+        }
         String key = weight + "@" + px;
         TtfFont f = CACHE.get(key);
         if (f != null) return f;
@@ -55,11 +63,14 @@ public final class TtfFont {
             broken = true;
             return null;
         }
-        if (CACHE.size() > 24) {
+        // the menu and the HUD together use around 20-30 sizes; a lower cap rebuilt atlases every frame
+        if (CACHE.size() > 64) {
             for (TtfFont old : CACHE.values()) if (old.tex != -1) GL11.glDeleteTextures(old.tex);
             CACHE.clear();
+            java.util.Arrays.fill(FAST, null);
         }
         CACHE.put(key, f);
+        if (wi >= 0) FAST[wi * 97 + px] = f;
         return f;
     }
 

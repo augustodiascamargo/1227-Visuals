@@ -1,0 +1,39 @@
+package net.m1227.core;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.Test;
+
+/** Config format 4 (1.28): HUD positions saved before it are marked so they are read as screen fractions. */
+public class ConfigMigrationTest {
+    private static JsonObject parse(String s) {
+        return new JsonParser().parse(s).getAsJsonObject();
+    }
+
+    @Test
+    public void oldHudPositionsAreMarkedLegacy() {
+        JsonObject root = parse("{\"version\":3,\"modules\":{"
+                + "\"Watermark\":{\"enabled\":true,\"settings\":{\"x\":0.9,\"y\":0.01,\"Scale\":1.0}},"
+                + "\"Motion Blur\":{\"enabled\":false,\"settings\":{\"Strength\":0.5}}}}");
+        ConfigManager.migrate(root);
+        JsonObject mods = root.getAsJsonObject("modules");
+        JsonObject wm = mods.getAsJsonObject("Watermark").getAsJsonObject("settings");
+        assertEquals(0, wm.get("anchor").getAsInt());
+        assertEquals(0.9, wm.get("x").getAsDouble(), 1e-9); // the value itself is untouched
+        assertFalse(mods.getAsJsonObject("Motion Blur").getAsJsonObject("settings").has("anchor"));
+        assertEquals(ConfigManager.FORMAT, root.get("version").getAsInt());
+    }
+
+    @Test
+    public void currentFilesAreLeftAlone() {
+        JsonObject root = parse("{\"version\":4,\"modules\":{\"Watermark\":{\"settings\":{\"x\":1.0,\"y\":0.0,\"anchor\":1}}}}");
+        ConfigManager.migrate(root);
+        JsonObject wm = root.getAsJsonObject("modules").getAsJsonObject("Watermark").getAsJsonObject("settings");
+        assertEquals(1, wm.get("anchor").getAsInt());
+        assertTrue(wm.get("x").getAsDouble() == 1.0);
+    }
+}

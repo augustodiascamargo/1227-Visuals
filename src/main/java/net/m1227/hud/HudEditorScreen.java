@@ -15,15 +15,21 @@ import org.lwjgl.input.Mouse;
 
 /**
  * HUD layout editor. Drag elements to move them (they snap to screen
- * edges, the centre lines and other elements), scroll over one to resize,
- * right-click to reset it. The chips at the top turn elements on and off.
+ * edges, the centre lines and other elements; hold Alt to place freely), drag the
+ * corner handle or scroll over one to resize, right-click to reset it. The chips at
+ * the top turn elements on and off. The toolbars at the bottom shrink to fit small
+ * screens and large GUI scales.
  */
 public final class HudEditorScreen extends GuiScreen {
     private static final float SNAP = 4f;
     private final List<HudModule> huds = new ArrayList<HudModule>();
     /** Everything shown as an on/off chip: the movable elements plus HUD modules that draw elsewhere (island, crosshair...). */
     private final List<Module> chips = new ArrayList<Module>();
-    private HudModule dragging, selected;
+    private HudModule dragging, selected, resizing;
+    /** Size of the corner handle that resizes an element. */
+    private static final float GRIP = 5f;
+    /** Toolbar scale (1 = full size; smaller on narrow screens) and how far the help text pushes the bars up. */
+    private float tb = 1f, barShift;
     private float offX, offY;
     private float guideX = -1, guideY = -1;
     private long opened;
@@ -94,6 +100,20 @@ public final class HudEditorScreen extends GuiScreen {
 
     // ------------------------------------------------------------- chips
 
+    /** The element drawer is closed by default so it never covers elements placed at the top. */
+    private boolean chipsOpen;
+
+    private String drawerLabel() {
+        int on = 0;
+        for (Module m : chips) if (m.isEnabled()) on++;
+        return "Elements  \u00b7  " + on + " on";
+    }
+
+    private float[] drawerPill() {
+        float w = Gfx.textWidth(drawerLabel()) + 26;
+        return new float[]{(width - w) / 2f, 4, w};
+    }
+
     private float chipsY() {
         return 6;
     }
@@ -101,7 +121,7 @@ public final class HudEditorScreen extends GuiScreen {
     /** Chip rectangles {x, y, w} laid out in centred rows. */
     private float[][] chipRects() {
         float[][] r = new float[chips.size()][];
-        float maxW = width - 40, rowY = 6;
+        float maxW = width - 40, rowY = 24;
         int i = 0;
         while (i < chips.size()) {
             int j = i;
@@ -126,6 +146,16 @@ public final class HudEditorScreen extends GuiScreen {
 
     @Override
     public void drawScreen(int mx, int my, float pt) {
+        // 1.28: the editor's own UI uses the smooth 1227 typeface (each element sets its own font)
+        Gfx.smoothFont(sr().getScaleFactor());
+        try {
+            drawEditor(mx, my, pt);
+        } finally {
+            Gfx.vanillaFont();
+        }
+    }
+
+    private void drawEditor(int mx, int my, float pt) {
         ScaledResolution sr = sr();
         float in = Math.min(1f, (System.currentTimeMillis() - opened) / 200f);
         if (preview) {
@@ -156,6 +186,11 @@ public final class HudEditorScreen extends GuiScreen {
             Gfx.rect(x - 1, y + hh, w + 2, 1, c);
             Gfx.rect(x - 1, y, 1, hh, c);
             Gfx.rect(x + w, y, 1, hh, c);
+            if ((h == hover || h == selected) && !h.locked.on()) {
+                // resize grip in the bottom-right corner
+                Gfx.roundedRect(x + w - GRIP + 1, y + hh - GRIP + 1, GRIP, GRIP, 1.5f, accent());
+                Gfx.rect(x + w - GRIP + 2.5f, y + hh - 1.5f, GRIP - 3, 0.6f, 0xFFFFFFFF);
+            }
             if (h == hover) {
                 String lbl = h.name + "  " + Math.round(h.scale.f() * 100) + "%" + (h.locked.on() ? "  \u00b7  locked" : "");
                 float ly = y > 14 ? y - 11 : y + hh + 3;
@@ -163,46 +198,138 @@ public final class HudEditorScreen extends GuiScreen {
                 Gfx.text(lbl, x + 2, ly, 0xFFFFFFFF);
             }
         }
-        if (dragging != null) {
+        if (dragging != null || resizing != null) {
             if (guideX >= 0) Gfx.rect(guideX - 0.5f, 0, 1, height, Gfx.alpha(accent(), 0.8f));
             if (guideY >= 0) Gfx.rect(0, guideY - 0.5f, width, 1, Gfx.alpha(accent(), 0.8f));
         }
 
-        // chips
-        float[][] cr = chipRects();
-        for (int i = 0; i < chips.size(); i++) {
-            Module h = chips.get(i);
-            float[] r = cr[i];
-            boolean over = mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + 14;
-            int bg = h.isEnabled() ? Gfx.alpha(accent(), over ? 0.95f : 0.8f) : Gfx.alpha(0xFF15171F, over ? 0.95f : 0.85f);
-            Gfx.roundedRect(r[0], r[1], r[2], 14, 7, bg);
-            Gfx.text(h.name, r[0] + 8, r[1] + 3.5f, h.isEnabled() ? 0xFFFFFFFF : 0xFFA9ADBA);
+        // element drawer: one pill at the top; open, it lists every element as an on/off chip
+        {
+            float[] p = drawerPill();
+            boolean over = mx >= p[0] && mx <= p[0] + p[2] && my >= p[1] && my <= p[1] + 14;
+            Gfx.roundedRect(p[0], p[1], p[2], 14, 7, Gfx.alpha(chipsOpen || over ? accent() : 0xFF15171F, 0.9f));
+            Gfx.text(drawerLabel(), p[0] + 8, p[1] + 3.5f, 0xFFFFFFFF);
+            Gfx.chevron(p[0] + p[2] - 8, p[1] + 7, chipsOpen ? 180 : 0, 0xFFFFFFFF);
         }
-        drawLayoutBar(mx, my);
-        drawPresetBar(mx, my);
-        drawStyleBar(mx, my);
-        String help = "Drag to move  ·  Arrows nudge (Shift x10)  ·  C centre  ·  H hide  ·  Scroll resize  ·  Right-click reset  ·  Middle-click lock  ·  Ctrl+Z undo  ·  P preview  ·  Esc save";
-        float hw = Gfx.textWidth(help);
-        Gfx.roundedRect((width - hw) / 2f - 8, height - 20, hw + 16, 14, 7, Gfx.alpha(0xFF0B0C11, 0.85f));
-        Gfx.text(help, (width - hw) / 2f, height - 16.5f, 0xFFA9ADBA);
+        if (chipsOpen) {
+            float[][] cr = chipRects();
+            float bottom = 0;
+            for (float[] r : cr) bottom = Math.max(bottom, r[1] + 14);
+            Gfx.roundedRect(14, 20, width - 28, bottom - 16, 8, Gfx.alpha(0xFF0B0C11, 0.88f));
+            for (int i = 0; i < chips.size(); i++) {
+                Module h = chips.get(i);
+                float[] r = cr[i];
+                boolean over = mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + 14;
+                int bg = h.isEnabled() ? Gfx.alpha(accent(), over ? 0.95f : 0.8f) : Gfx.alpha(0xFF1D2029, over ? 0.95f : 0.85f);
+                Gfx.roundedRect(r[0], r[1], r[2], 14, 7, bg);
+                Gfx.text(h.name, r[0] + 8, r[1] + 3.5f, h.isEnabled() ? 0xFFFFFFFF : 0xFFA9ADBA);
+            }
+        }
+        // bottom toolbars: scaled down around the bottom centre when the screen is too narrow for them
+        layoutToolbar();
+        net.minecraft.client.renderer.GlStateManager.pushMatrix();
+        net.minecraft.client.renderer.GlStateManager.translate(width / 2f, height, 0f);
+        net.minecraft.client.renderer.GlStateManager.scale(tb, tb, 1f);
+        net.minecraft.client.renderer.GlStateManager.translate(-width / 2f, -height, 0f);
+        int tmx = (int) tbX(mx), tmy = (int) tbY(my);
+        drawLayoutBar(tmx, tmy);
+        drawPresetBar(tmx, tmy);
+        drawStyleBar(tmx, tmy);
+        java.util.List<String> lines = helpLines();
+        for (int i = 0; i < lines.size(); i++) {
+            String l = lines.get(i);
+            float hw = Gfx.textWidth(l), ly = height - 20 - (lines.size() - 1 - i) * 12;
+            Gfx.roundedRect((width - hw) / 2f - 8, ly, hw + 16, 13, 6.5f, Gfx.alpha(0xFF0B0C11, 0.85f));
+            Gfx.text(l, (width - hw) / 2f, ly + 3f, 0xFFA9ADBA);
+        }
+        net.minecraft.client.renderer.GlStateManager.popMatrix();
         super.drawScreen(mx, my, pt);
+    }
+
+    private static final String HELP = "Drag to move  ·  Alt: no snap  ·  Corner or scroll: resize  ·  Arrows nudge (Shift x10)  ·  C centre  ·  H hide"
+            + "  ·  Right-click reset  ·  Middle-click lock  ·  Ctrl+Z undo  ·  P preview  ·  Esc save";
+
+    /** Help text wrapped to the toolbar width (one line on wide screens). */
+    private java.util.List<String> helpLines() {
+        return Gfx.wrap(HELP, width / tb - 24);
+    }
+
+    /** Works out the toolbar scale and how many help lines push the bars up. */
+    private void layoutToolbar() {
+        float need = 0f;
+        for (int i = 0; i < LAYOUT_BTNS.length; i++) need += 48f;
+        need += 16f;
+        float p = Gfx.textWidth("Ready layouts") + 8f;
+        for (int i = 0; i < HudLayouts.PRESETS.length + 2; i++) p += presetW(i) + 4f;
+        float st = Gfx.textWidth("Style (all)") + 8f;
+        for (String t : HudLayouts.STYLES) st += Gfx.textWidth(t) + 18f;
+        // the labels sit left of centred bars, so they need twice their width of room
+        need = Math.max(need, Math.max(p + Gfx.textWidth("Ready layouts"), st + Gfx.textWidth("Style (all)")));
+        tb = Math.max(0.5f, Math.min(1f, (width - 12f) / need));
+        barShift = (helpLines().size() - 1) * 12f;
+    }
+
+    private float tbX(float mx) {
+        return (mx - width / 2f) / tb + width / 2f;
+    }
+
+    private float tbY(float my) {
+        return (my - height) / tb + height;
+    }
+
+    /** Bottom-right resize grip of an element, in screen coordinates. */
+    private boolean onGrip(HudModule h, int mx, int my) {
+        if (h == null || h.locked.on() || !h.isEnabled()) return false;
+        ScaledResolution sr = sr();
+        float x = h.screenX(sr) + h.width() * h.scale.f(), y = h.screenY(sr) + h.height() * h.scale.f();
+        return mx >= x - GRIP - 1 && mx <= x + 2 && my >= y - GRIP - 1 && my <= y + 2;
     }
 
     @Override
     protected void mouseClicked(int mx, int my, int button) throws IOException {
-        if (preview) return;
-        if (button == 0 && clickPresetBar(mx, my)) return;
-        if (button == 0 && clickStyleBar(mx, my)) return;
-        float[][] cr = chipRects();
-        for (int i = 0; i < chips.size(); i++) {
-            float[] r = cr[i];
-            if (mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + 14) {
-                pushUndo(false);
-                chips.get(i).toggle();
-                return;
-            }
+        // hit areas are measured with the same font they are drawn with
+        Gfx.smoothFont(sr().getScaleFactor());
+        try {
+            click(mx, my, button);
+        } finally {
+            Gfx.vanillaFont();
         }
-        if (button == 0 && clickLayoutBar(mx, my)) return;
+    }
+
+    private void click(int mx, int my, int button) throws IOException {
+        if (preview) return;
+        layoutToolbar();
+        int tmx = (int) tbX(mx), tmy = (int) tbY(my);
+        if (button == 0 && clickPresetBar(tmx, tmy)) return;
+        if (button == 0 && clickStyleBar(tmx, tmy)) return;
+        if (button == 0 && clickLayoutBar(tmx, tmy)) return;
+        // the grip of the selected (or hovered) element wins over whatever is under it
+        HudModule g = onGrip(selected, mx, my) ? selected : onGrip(at(mx, my), mx, my) ? at(mx, my) : null;
+        if (button == 0 && g != null) {
+            pushUndo(false);
+            selected = g;
+            resizing = g;
+            return;
+        }
+        float[] p = drawerPill();
+        if (mx >= p[0] && mx <= p[0] + p[2] && my >= p[1] && my <= p[1] + 14) {
+            chipsOpen = !chipsOpen;
+            return;
+        }
+        if (chipsOpen) {
+            float[][] cr = chipRects();
+            for (int i = 0; i < chips.size(); i++) {
+                float[] r = cr[i];
+                if (mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + 14) {
+                    pushUndo(false);
+                    chips.get(i).toggle();
+                    return;
+                }
+            }
+            // a click anywhere else closes the drawer (and does nothing else)
+            chipsOpen = false;
+            return;
+        }
         HudModule h = at(mx, my);
         if (h == null) return;
         if (button == 2 || (button == 1 && !h.locked.on())) pushUndo(false);
@@ -232,6 +359,17 @@ public final class HudEditorScreen extends GuiScreen {
 
     @Override
     protected void mouseClickMove(int mx, int my, int button, long time) {
+        if (resizing != null) {
+            ScaledResolution sr = sr();
+            float x = resizing.screenX(sr), y = resizing.screenY(sr);
+            float base = Math.max(1f, resizing.width());
+            resizing.scale.setClamped((mx - x) / base);
+            // keep the top-left corner where it was while the size changes
+            resizing.moveTo(x, y, width, height);
+            guideX = x + resizing.width() * resizing.scale.f();
+            guideY = -1;
+            return;
+        }
         if (dragging == null) return;
         if (dragStart != null) {
             undo.addLast(dragStart);
@@ -242,17 +380,19 @@ public final class HudEditorScreen extends GuiScreen {
         float w = dragging.width() * dragging.scale.f(), h = dragging.height() * dragging.scale.f();
         float x = mx - offX, y = my - offY;
         guideX = guideY = -1;
-        // snap candidates: edges, centre, other elements
-        float[] xs = snapX(x, w);
-        x = xs[0];
-        guideX = xs[1];
-        float[] ys = snapY(y, h);
-        y = ys[0];
-        guideY = ys[1];
+        // snap candidates: edges, centre, other elements (Alt places freely)
+        if (!org.lwjgl.input.Keyboard.isKeyDown(org.lwjgl.input.Keyboard.KEY_LMENU)
+                && !org.lwjgl.input.Keyboard.isKeyDown(org.lwjgl.input.Keyboard.KEY_RMENU)) {
+            float[] xs = snapX(x, w);
+            x = xs[0];
+            guideX = xs[1];
+            float[] ys = snapY(y, h);
+            y = ys[0];
+            guideY = ys[1];
+        }
         x = Math.max(0, Math.min(width - w, x));
         y = Math.max(0, Math.min(height - h, y));
-        dragging.posX.set((double) (x / width));
-        dragging.posY.set((double) (y / height));
+        dragging.moveTo(x, y, width, height);
     }
 
     private float[] snapX(float x, float w) {
@@ -297,8 +437,9 @@ public final class HudEditorScreen extends GuiScreen {
 
     @Override
     protected void mouseReleased(int mx, int my, int state) {
-        if (dragging != null) ConfigManager.markDirty();
+        if (dragging != null || resizing != null) ConfigManager.markDirty();
         dragging = null;
+        resizing = null;
         guideX = guideY = -1;
     }
 
@@ -313,7 +454,10 @@ public final class HudEditorScreen extends GuiScreen {
         if (h == null) return;
         if (h.locked.on() || preview) return;
         pushUndo(true);
+        ScaledResolution sr = sr();
+        float x = h.screenX(sr), y = h.screenY(sr);
         h.scale.setClamped(h.scale.f() + (d > 0 ? 0.05 : -0.05));
+        h.moveTo(x, y, width, height); // grows from its top-left corner instead of jumping
         ConfigManager.markDirty();
     }
 
@@ -353,8 +497,7 @@ public final class HudEditorScreen extends GuiScreen {
                 pushUndo(true);
                 x = Math.max(0, Math.min(width - w, x));
                 y = Math.max(0, Math.min(height - hh, y));
-                h.posX.set((double) (x / width));
-                h.posY.set((double) (y / height));
+                h.moveTo(x, y, width, height);
                 ConfigManager.markDirty();
                 return;
             }
@@ -376,7 +519,7 @@ public final class HudEditorScreen extends GuiScreen {
         float x0 = (width - total) / 2f;
         float extra = i >= 3 ? 8f : 0f;
         extra += i >= 6 ? 8f : 0f;
-        return new float[]{x0 + i * (bw + gap) + extra, height - 40, bw};
+        return new float[]{x0 + i * (bw + gap) + extra, height - 40 - barShift, bw};
     }
 
     private void drawLayoutBar(int mx, int my) {
@@ -407,23 +550,28 @@ public final class HudEditorScreen extends GuiScreen {
 
     // ------------------------------------------------------------- ready layouts
 
+    /** Ready layouts, then "Reset all" (every element back to its default place and size), then "Undo". */
+    private static String presetName(int i) {
+        if (i < HudLayouts.PRESETS.length) return HudLayouts.PRESETS[i];
+        return i == HudLayouts.PRESETS.length ? "Reset all" : "Undo";
+    }
+
     private float[] presetRect(int i) {
-        int n = HudLayouts.PRESETS.length + 1; // + Undo
+        int n = HudLayouts.PRESETS.length + 2; // + Reset all, Undo
         float gap = 4f, total = 0f;
         for (int k = 0; k < n; k++) total += presetW(k) + gap;
         total -= gap;
         float x = (width - total) / 2f;
         for (int k = 0; k < i; k++) x += presetW(k) + gap;
-        return new float[]{x, height - 58, presetW(i)};
+        return new float[]{x, height - 58 - barShift, presetW(i)};
     }
 
     private float presetW(int i) {
-        String t = i < HudLayouts.PRESETS.length ? HudLayouts.PRESETS[i] : "Undo";
-        return Gfx.textWidth(t) + 14;
+        return Gfx.textWidth(presetName(i)) + 14;
     }
 
     private void drawPresetBar(int mx, int my) {
-        int n = HudLayouts.PRESETS.length + 1;
+        int n = HudLayouts.PRESETS.length + 2;
         float[] first = presetRect(0);
         Gfx.text("Ready layouts", first[0] - Gfx.textWidth("Ready layouts") - 8, first[1] + 3.5f, 0xFF7A7F8D);
         for (int i = 0; i < n; i++) {
@@ -432,18 +580,23 @@ public final class HudEditorScreen extends GuiScreen {
             boolean off = isUndo && undo.isEmpty();
             boolean over = !off && mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + 14;
             Gfx.roundedRect(r[0], r[1], r[2], 14, 7, Gfx.alpha(over ? accent() : 0xFF15171F, over ? 0.9f : 0.85f));
-            String t = isUndo ? "Undo" : HudLayouts.PRESETS[i];
+            String t = presetName(i);
             Gfx.text(t, r[0] + 7, r[1] + 3.5f, off ? 0xFF5A5E6A : (over ? 0xFFFFFFFF : 0xFFA9ADBA));
         }
     }
 
     private boolean clickPresetBar(int mx, int my) {
-        int n = HudLayouts.PRESETS.length + 1;
+        int n = HudLayouts.PRESETS.length + 2;
         for (int i = 0; i < n; i++) {
             float[] r = presetRect(i);
             if (mx < r[0] || mx > r[0] + r[2] || my < r[1] || my > r[1] + 14) continue;
             if (i == n - 1) {
                 undoLast();
+            } else if (i == n - 2) {
+                pushUndo(false);
+                for (HudModule h : huds) if (!h.locked.on()) h.resetPosition();
+                ConfigManager.markDirty();
+                selected = null;
             } else {
                 pushUndo(false); // a ready layout can always be undone
                 HudLayouts.applyPreset(HudLayouts.PRESETS[i]);
@@ -462,7 +615,7 @@ public final class HudEditorScreen extends GuiScreen {
         total -= gap;
         float x = (width - total) / 2f;
         for (int k = 0; k < i; k++) x += Gfx.textWidth(HudLayouts.STYLES[k]) + 14 + gap;
-        return new float[]{x, height - 76, Gfx.textWidth(HudLayouts.STYLES[i]) + 14};
+        return new float[]{x, height - 76 - barShift, Gfx.textWidth(HudLayouts.STYLES[i]) + 14};
     }
 
     private void drawStyleBar(int mx, int my) {

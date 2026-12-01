@@ -10,18 +10,74 @@ import net.minecraft.client.Minecraft;
 /** The 1227 mark on screen, in a few quiet styles, optionally with FPS / time / server. */
 public final class WatermarkHud extends HudModule {
     private final Setting.Mode style;
-    private final Setting.Bool fps, time, server, version, logo;
+    private final Setting.Bool fps, time, server, version, logo, playerName;
     private final SimpleDateFormat clock = new SimpleDateFormat("HH:mm");
+    /** Formatted once a minute instead of every frame (a Date and a String less per frame). */
+    private String clockText = "";
+    private long clockMinute = -1;
+    /** Segments of the Split style, reused between frames. */
+    private final String[] seg = new String[4];
     private float w = 60, h = 16;
 
     public WatermarkHud() {
         super("Watermark", "The 1227 mark with optional info.", 0.01, 0.01);
-        style = add(new Setting.Mode("Style", "Pill", "Pill", "Minimal", "Card", "Bracket", "Gradient bar"));
-        fps = add(new Setting.Bool("FPS", true));
+        style = add(new Setting.Mode("Style", "Split", "Split", "Pill", "Minimal", "Card", "Bracket", "Gradient bar"));
+        fps = add(new Setting.Bool("FPS", false)); // the Info Bar shows it
         time = add(new Setting.Bool("Clock", true));
         server = add(new Setting.Bool("Server", false));
         version = add(new Setting.Bool("Version", false));
         logo = add(new Setting.Bool("1227 symbol", true));
+        playerName = add(new Setting.Bool("Show your name instead of 1227", false));
+    }
+
+    private String clockText() {
+        long minute = System.currentTimeMillis() / 60000L;
+        if (minute != clockMinute) {
+            clockMinute = minute;
+            clockText = clock.format(new Date());
+        }
+        return clockText;
+    }
+
+    private String brand() {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (playerName.on() && mc.thePlayer != null) return net.m1227.module.NickHiderModule.name(mc.thePlayer.getName());
+        return "1227";
+    }
+
+    /** Split style: [brand | segment | segment], one quiet plate with thin dividers. */
+    private void drawSplit(float x, float y) {
+        Minecraft mc = Minecraft.getMinecraft();
+        int n = 0;
+        if (time.on()) seg[n++] = clockText();
+        if (fps.on()) seg[n++] = Minecraft.getDebugFPS() + " fps";
+        if (server.on()) seg[n++] = mc.getCurrentServerData() != null ? mc.getCurrentServerData().serverIP : "Singleplayer";
+        if (version.on()) seg[n++] = "v" + Mod1227.VERSION;
+        String b = brand();
+        float lo = logo.on() && !playerName.on() ? 11f : 0f;
+        net.m1227.ui.Gfx.weight(net.m1227.ui.TtfFont.BOLD);
+        float bw = Gfx.textWidth(b);
+        net.m1227.ui.Gfx.weight(net.m1227.ui.TtfFont.REGULAR);
+        float total = 7f + lo + bw + 7f;
+        for (int i = 0; i < n; i++) total += 1f + 7f + Gfx.textWidth(seg[i]) + 7f;
+        w = total;
+        h = 15;
+        panel(x, y, w, h);
+        float cx = x + 7f;
+        if (lo > 0f) {
+            Gfx.logo(cx - 3f, y + 0.5f, 14f, accent(), 0.7f);
+            cx += lo;
+        }
+        net.m1227.ui.Gfx.weight(net.m1227.ui.TtfFont.BOLD);
+        Gfx.text(b, cx, y + 4f, 0xFFFFFFFF);
+        net.m1227.ui.Gfx.weight(net.m1227.ui.TtfFont.REGULAR);
+        cx += bw + 7f;
+        for (int i = 0; i < n; i++) {
+            Gfx.rect(cx, y + 3.5f, 0.75f, h - 7f, Gfx.alpha(0xFFFFFFFF, 0.18f));
+            cx += 1f + 7f;
+            Gfx.text(seg[i], cx, y + 4f, LABEL);
+            cx += Gfx.textWidth(seg[i]) + 7f;
+        }
     }
 
     @Override
@@ -40,7 +96,7 @@ public final class WatermarkHud extends HudModule {
         if (version.on()) sb.append("v").append(Mod1227.VERSION);
         if (fps.on()) sep(sb).append(Minecraft.getDebugFPS()).append(" fps");
         if (server.on()) sep(sb).append(mc.getCurrentServerData() != null ? mc.getCurrentServerData().serverIP : "singleplayer");
-        if (time.on()) sep(sb).append(clock.format(new Date()));
+        if (time.on()) sep(sb).append(clockText());
         return sb.toString();
     }
 
@@ -51,8 +107,12 @@ public final class WatermarkHud extends HudModule {
 
     @Override
     protected void draw(float x, float y, boolean editing) {
-        String in = info();
         String st = style.get();
+        if (st.equals("Split")) {
+            drawSplit(x, y);
+            return;
+        }
+        String in = info();
         int ac = accent();
         float tw = Gfx.textWidth("1227") * 1.25f;
         float iw = in.isEmpty() ? 0 : Gfx.textWidth(in) + 10;

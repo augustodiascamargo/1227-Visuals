@@ -43,11 +43,14 @@ public final class HudLayouts {
             e.addProperty("border", h.border.get());
             o.add(h.name, e);
         }
+        o.addProperty("_anchor", 1); // 1.28: x/y are fractions of the free space
         return o;
     }
 
     public static boolean apply(JsonObject o) {
         boolean any = false;
+        // layouts saved before 1.28 hold screen fractions; the elements convert them on their next draw
+        double anchor = o.has("_anchor") ? 1.0 : 0.0;
         for (Module m : ModuleManager.inCategory(Category.HUD)) {
             // layouts saved before 1.20 call the Now Playing widget "Music"
             String key = o.has(m.name) ? m.name : m.name.equals("Now Playing") && o.has("Music") ? "Music" : m.name;
@@ -57,6 +60,7 @@ public final class HudLayouts {
             try {
                 if (e.has("x")) h.posX.set(clamp(e.get("x").getAsDouble(), 0, 1));
                 if (e.has("y")) h.posY.set(clamp(e.get("y").getAsDouble(), 0, 1));
+                if (e.has("x") || e.has("y")) h.anchor.set(anchor);
                 if (e.has("scale")) h.scale.set(clamp(e.get("scale").getAsDouble(), 0.5, 2.5));
                 if (e.has("on") && h.toggleable()) h.setEnabled(e.get("on").getAsBoolean());
                 // layouts from before 1.27.4 have no look: the elements keep theirs
@@ -217,8 +221,7 @@ public final class HudLayouts {
             float w = h.width() * h.scale.f(), hh = h.height() * h.scale.f();
             double x = (Double) e[3] * sw - (Double) e[1] * w;
             double y = (Double) e[4] * sh - (Double) e[2] * hh;
-            h.posX.set(clamp(x / sw, 0, 1));
-            h.posY.set(clamp(y / sh, 0, 1));
+            h.moveTo((float) x, (float) y, sw, sh);
             if (h.toggleable()) h.setEnabled(true);
         }
         ConfigManager.markDirty();
