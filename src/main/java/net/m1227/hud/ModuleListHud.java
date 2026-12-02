@@ -24,7 +24,7 @@ import net.minecraft.client.Minecraft;
  */
 public final class ModuleListHud extends HudModule {
     private final Setting.Mode side, sort, bar, color;
-    private final Setting.Bool showHud, showClient;
+    private final Setting.Bool showHud, showClient, showUtility;
     private final Setting.Num rowGap;
 
     /** Modules being shown (on, or sliding out). */
@@ -46,12 +46,14 @@ public final class ModuleListHud extends HudModule {
         color = add(new Setting.Mode("Text color", "White", "White", "Accent", "Gradient"));
         showHud = add(new Setting.Bool("Include HUD elements", false));
         showClient = add(new Setting.Bool("Include client settings", false));
+        showUtility = add(new Setting.Bool("Include utilities (zoom, sprint, sounds...)", false));
         rowGap = add(new Setting.Num("Row gap", 1.0, 0.0, 4.0, 0.5, "px"));
     }
 
     private boolean listed(Module m) {
         if (m == this || !m.toggleable() || !m.isEnabled()) return false;
         if (m.category == Category.SETTINGS && !showClient.on()) return false;
+        if (m.category != Category.SETTINGS && m.utility() && !showUtility.on()) return false;
         if (m instanceof HudModule && !showHud.on()) return false;
         return m.category != Category.HUD || showHud.on();
     }

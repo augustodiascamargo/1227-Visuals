@@ -152,7 +152,8 @@ public final class MainMenuScreen extends UiScreen {
             // the character walks in once the opening animation hands over to the menu
             if (!character.started() && (intro == null || intro.menuAlpha() > 0f)) character.start(im.walkIn.on());
             float size = h * 0.27f;
-            character.draw(center ? w * 0.82f : w * 0.78f, h * 0.97f, size, ui.mx, ui.my, w);
+            // feet just above the footer line, so the legs never cover its text
+            character.draw(center ? w * 0.82f : w * 0.78f, h - 20f, size, ui.mx, ui.my, w);
         }
 
         // footer

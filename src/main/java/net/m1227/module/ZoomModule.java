@@ -11,6 +11,11 @@ import org.lwjgl.input.Keyboard;
 
 /** Hold-to-zoom with smooth easing, scroll to change the zoom, optional cinematic camera. */
 public final class ZoomModule extends Module {
+    @Override
+    public boolean utility() {
+        return true; // a tool, not a visual effect (left out of the Module List by default)
+    }
+
     private final Setting.Key key;
     private final Setting.Num factor;
     private final Setting.Bool scroll, cinematic, lowerSens;

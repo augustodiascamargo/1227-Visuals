@@ -46,6 +46,15 @@ public abstract class Module {
     }
 
     /** False for always-on groups of options (e.g. Performance). */
+    /**
+     * 1.28.1: a tool rather than a look (key helpers, sounds, network features...). The Module List
+     * HUD leaves these out unless asked, so it shows the effects that are on.
+     */
+    public boolean utility() {
+        Category c = category;
+        return c == Category.GAMEPLAY || c == Category.PVP || c == Category.HITSOUNDS || c == Category.MUSIC || c == Category.SETTINGS;
+    }
+
     public boolean toggleable() {
         return true;
     }

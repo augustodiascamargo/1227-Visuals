@@ -2,7 +2,6 @@ package net.m1227.ui;
 
 import java.nio.ByteBuffer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.opengl.GL11;
 
@@ -55,7 +54,7 @@ public final class Glass {
         lensCx = x + w * 0.5f;
         lensCy = y + h * 0.5f;
         lensAmt = lens;
-        int sf = new ScaledResolution(mc).getScaleFactor();
+        int sf = Gfx.guiScale();
         float k = outerScale * sf;
         int pad = (int) Math.ceil(blurPx) + 2;
         int px0 = (int) Math.floor(x * k) - pad;

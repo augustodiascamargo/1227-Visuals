@@ -203,7 +203,7 @@ public class ClickGui extends GuiScreen {
         float fit = Math.min(Math.min((width - 12f) / W, (height - 12f) / H), ClientModule.menuScale());
         float sc = fit * (0.94f + 0.06f * o);
         curScale = sc;
-        int sf = new net.minecraft.client.gui.ScaledResolution(mc).getScaleFactor();
+        int sf = Gfx.guiScale();
         // smooth font rasterised for the final size of the window (not the opening pop), so it is built once
         Gfx.smoothFont(sf * fit);
         pxPerUnit = sf * sc;
@@ -786,7 +786,7 @@ public class ClickGui extends GuiScreen {
         if (Theme.blur() && a > 0.6f) {
             // liquid glass over the menu: undo the menu transform so the copied screen area lines up
             float sc = curScale;
-            int sf = new net.minecraft.client.gui.ScaledResolution(mc).getScaleFactor();
+            int sf = Gfx.guiScale();
             net.minecraft.client.renderer.GlStateManager.pushMatrix();
             net.minecraft.client.renderer.GlStateManager.translate(width / 2f, height / 2f, 0f);
             net.minecraft.client.renderer.GlStateManager.scale(1f / sc, 1f / sc, 1f);

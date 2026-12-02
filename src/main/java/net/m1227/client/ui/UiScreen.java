@@ -3,7 +3,6 @@ package net.m1227.client.ui;
 import java.io.IOException;
 import net.m1227.ui.Gfx;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.ScaledResolution;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
@@ -79,7 +78,7 @@ public abstract class UiScreen extends GuiScreen {
             Gfx.setTransform(0f, 0f, fit);
         }
         try {
-            Gfx.smoothFont(new ScaledResolution(mc).getScaleFactor() * fit);
+            Gfx.smoothFont(Gfx.guiScale() * fit);
             render(pt);
             ClientToasts.draw(width, height);
             ui.end(width, height);

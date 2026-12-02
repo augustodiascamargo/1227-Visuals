@@ -60,3 +60,6 @@ Captions are small, upper case and FAINT.
 - **Module List:** rows sorted longest first, glued to the nearest screen edge, accent bar on the outer edge, slide and fade in/out.
 - **Positions** are fractions of the free space, so anything touching an edge keeps touching it at every resolution and GUI scale.
 - **Small screens:** 1227 screens lay out in at least 480x300 GUI units and are drawn scaled down when the real space is smaller.
+
+## 1.28.1: HUD editor dock
+- The editor shows only the HUD and one dock at the bottom: **Elements** (count badge), **Layouts**, **Style** | **Undo**, **?**, **Done**. Menus open above their button on click and close with Esc or a click elsewhere; the dock hides while an element moves.

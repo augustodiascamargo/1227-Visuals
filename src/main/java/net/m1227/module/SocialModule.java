@@ -31,6 +31,11 @@ import org.lwjgl.opengl.GL11;
  * shown (nearest first) each have their own switch.
  */
 public final class SocialModule extends Module {
+    @Override
+    public boolean utility() {
+        return true; // a tool, not a visual effect (left out of the Module List by default)
+    }
+
     public static SocialModule INSTANCE;
     private final Setting.Bool shareEmotes, shareCosmetics, seeEmotes, seeCosmetics, seeHalo, seeHat, seeWings, badge;
     private final Setting.Num maxPlayers;

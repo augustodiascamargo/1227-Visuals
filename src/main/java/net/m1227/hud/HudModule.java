@@ -135,6 +135,9 @@ public abstract class HudModule extends Module {
         if (e.type != RenderGameOverlayEvent.ElementType.ALL) return;
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.gameSettings.showDebugInfo || mc.currentScreen instanceof HudEditorScreen) return;
+        // 1.28.1: full 1227 screens (pause, settings, death...) have their own layout; the HUD under
+        // them only collided with their titles and cards
+        if (mc.currentScreen instanceof net.m1227.client.ui.UiScreen) return;
         if (net.m1227.module.CinematicModule.hidesHud(this)) return;
         scaleFactor = e.resolution.getScaleFactor();
         long t0 = System.nanoTime();
@@ -149,7 +152,7 @@ public abstract class HudModule extends Module {
     private static int scaleFactor;
 
     private static int sf() {
-        if (scaleFactor <= 0) scaleFactor = new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor();
+        if (scaleFactor <= 0) scaleFactor = Gfx.guiScale();
         return scaleFactor;
     }
 

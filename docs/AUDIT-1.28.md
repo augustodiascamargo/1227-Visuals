@@ -30,3 +30,22 @@ Testado de verdade: build com Gradle 2.14.1 + Java 8 (62 testes passam) e o clie
 ## Não verificado aqui
 - Aparência na sua GPU real e com shaders (OptiFine), desempenho real (a renderização por software roda a ~20 FPS), sons (assets de som não baixados).
 - Weapon Effects, Dynamic Skies e Ambience: código revisado, não exercitados no teste.
+
+# v1.28.1
+
+## Motion Blur
+- Novo modo **Directional** (padrão): blur por pixel feito num shader GLSL 1.20. O raio de visão de cada pixel é girado de volta pela rotação da câmera durante um tempo de exposição fixo (Intensidade 1 = 1/30 s), e a imagem é amostrada ao longo desse caminho. É exato para rotação em qualquer profundidade, igual em qualquer FPS, nítido com a câmera parada e sem rastros fantasmas.
+- Mão e item em primeira pessoa ficam nítidos: quando o HUD é desenhado, o depth buffer só contém a mão (o do mundo já foi limpo); uma cópia dele vira máscara. Se o driver recusar a cópia, a máscara é desligada e o motivo vai para o log.
+- Zoom blur opcional em movimento rápido para frente; Qualidade escolhe 6, 10, 16 ou 24 amostras.
+- **Frame blend** continua disponível (o visual antigo). Config formato 5: o antigo "Mode" Dynamic/Constant vira "Trigger".
+- Testado no cliente de dev: giro horizontal e vertical borram na direção certa (com perspectiva), mão e HUD nítidos, imagem parada nítida, sem erros de GL. Testes de unidade da matriz de reprojeção.
+
+## Editor de HUD
+- As 3 barras inferiores (~21 botões) e as 2 linhas de ajuda viraram um dock com 6 botões: Elements, Layouts, Style, Undo, ? e Done. Cada um abre um menu acima dele só quando é clicado; Esc ou um clique fora fecham. O dock some enquanto um elemento é arrastado ou redimensionado.
+
+## Outros
+- O HUD e a Dynamic Island não são mais desenhados atrás das telas cheias do 1227 (pausa, configurações, morte), onde colidiam com títulos e cartões.
+- Module List: utilitários (Zoom, Emotes, 1227 Link, Gameplay, PvP, Hit Sounds, Music) ficam de fora por padrão ("Include utilities" os mostra).
+- Placas sólidas do HUD e linhas da Module List ganharam um contorno sutil: continuam legíveis à noite e em cavernas.
+- Menu principal: o personagem não cobre mais o rodapé.
+- `Gfx.guiScale()`: a escala da GUI com cache (antes, um `ScaledResolution` novo a cada scissor e painel de vidro); teste compara com a regra do Minecraft.

@@ -19,6 +19,11 @@ import org.lwjgl.input.Keyboard;
  * Relay plugin (1227 Link); moving, jumping, sneaking, attacking or taking damage ends the emote.
  */
 public final class EmotesModule extends Module {
+    @Override
+    public boolean utility() {
+        return true; // a tool, not a visual effect (left out of the Module List by default)
+    }
+
     public static EmotesModule INSTANCE;
     public static final String[] EMOTES = {"Wave", "Groove", "Clap", "Flex", "Salute", "Sit", "Spin", "Facepalm", "T-Pose", "Cheer", "Bow", "Laugh",
             // dances (second page of the wheel)

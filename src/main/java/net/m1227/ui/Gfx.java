@@ -1,7 +1,6 @@
 package net.m1227.ui;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.opengl.GL11;
 
@@ -509,7 +508,37 @@ public final class Gfx {
     // ---------------------------------------------------------- scissor
 
     public static void scissorOn(float x, float y, float w, float h) {
-        scissorOn(x, y, w, h, new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor());
+        scissorOn(x, y, w, h, guiScale());
+    }
+
+    private static int gsW = -1, gsH = -1, gsSetting = -1, gsValue = 1;
+    private static boolean gsUnicode;
+
+    /**
+     * Minecraft's GUI scale factor, the same number new ScaledResolution(mc).getScaleFactor() gives,
+     * but worked out again only when the window size, the GUI Scale option or the unicode font
+     * setting changes (scissor and glass panels ask several times per frame).
+     */
+    public static int guiScale() {
+        Minecraft mc = Minecraft.getMinecraft();
+        int w = mc.displayWidth, h = mc.displayHeight, setting = mc.gameSettings.guiScale;
+        boolean unicode = mc.isUnicode();
+        if (w != gsW || h != gsH || setting != gsSetting || unicode != gsUnicode) {
+            gsW = w;
+            gsH = h;
+            gsSetting = setting;
+            gsUnicode = unicode;
+            gsValue = scaleFor(w, h, setting, unicode);
+        }
+        return gsValue;
+    }
+
+    /** ScaledResolution's rule: the largest factor (up to the setting, 0 = Auto) that keeps 320x240 GUI units. */
+    static int scaleFor(int w, int h, int setting, boolean unicode) {
+        int sf = 1, k = setting == 0 ? 1000 : setting;
+        while (sf < k && w / (sf + 1) >= 320 && h / (sf + 1) >= 240) sf++;
+        if (unicode && sf % 2 != 0 && sf != 1) sf--;
+        return sf;
     }
 
     // optional transform (centre + scale) applied to scissor rectangles, set by the menu when it is scaled
