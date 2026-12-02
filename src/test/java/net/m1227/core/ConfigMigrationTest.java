@@ -36,4 +36,13 @@ public class ConfigMigrationTest {
         assertEquals(1, wm.get("anchor").getAsInt());
         assertTrue(wm.get("x").getAsDouble() == 1.0);
     }
+
+    @Test
+    public void motionBlurModeBecomesTrigger() {
+        JsonObject root = parse("{\"version\":4,\"modules\":{\"Motion Blur\":{\"enabled\":true,\"settings\":{\"Mode\":\"Constant\",\"Intensity\":0.5}}}}");
+        ConfigManager.migrate(root);
+        JsonObject s = root.getAsJsonObject("modules").getAsJsonObject("Motion Blur").getAsJsonObject("settings");
+        assertEquals("Constant", s.get("Trigger").getAsString());
+        assertFalse(s.has("Mode")); // so the new Mode starts at its default (Directional)
+    }
 }

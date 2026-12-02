@@ -32,9 +32,10 @@ public final class ConfigManager {
     private static long lastSave;
     /**
      * Current file format. 1 = up to 1.19, 2 = 1.20 (adds "client" and migrations), 3 = 1.20.2,
-     * 4 = 1.28 (HUD positions are fractions of the free space, see HudModule#anchor).
+     * 4 = 1.28 (HUD positions are fractions of the free space, see HudModule#anchor),
+     * 5 = 1.28.1 (Motion Blur: the old Dynamic/Constant "Mode" is now "Trigger").
      */
-    public static final int FORMAT = 4;
+    public static final int FORMAT = 5;
     private static int failures;
 
     private ConfigManager() {}
@@ -239,6 +240,18 @@ public final class ConfigManager {
                 if (!m.has("settings") || !m.get("settings").isJsonObject()) continue;
                 JsonObject s = m.getAsJsonObject("settings");
                 if (s.has("x") && s.has("y") && !s.has("anchor")) s.addProperty("anchor", 0);
+            }
+        }
+        if (v < 5 && mods != null) {
+            // 1.28.1: Motion Blur's "Mode" now picks Directional / Frame blend; the old Dynamic /
+            // Constant choice moved to "Trigger" (and keeps the frame-blend look the user had)
+            JsonObject mb = mods.has("Motion Blur") && mods.get("Motion Blur").isJsonObject() ? mods.getAsJsonObject("Motion Blur") : null;
+            JsonObject s = mb != null && mb.has("settings") && mb.get("settings").isJsonObject() ? mb.getAsJsonObject("settings") : null;
+            if (s != null && s.has("Mode") && s.get("Mode").isJsonPrimitive()) {
+                String old = s.get("Mode").getAsString();
+                if (old.equals("Dynamic") || old.equals("Constant")) {
+                    renameSetting(mods, "Motion Blur", "Mode", "Trigger");
+                }
             }
         }
         root.addProperty("version", FORMAT);

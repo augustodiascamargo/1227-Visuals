@@ -187,6 +187,8 @@ public abstract class HudModule extends Module {
             if (!ownBorder) neonRim(x, y, w, h, r);
         } else {
             Gfx.roundedRect(x, y, w, h, r, Gfx.alpha(0xFF0B0C11, bgOpacity.f()));
+            // 1.28.1: a faint rim keeps dark plates readable over dark scenes (night, caves, the End)
+            if (!ownBorder) Gfx.roundedOutline(x, y, w, h, r, 0.5f, Gfx.alpha(0xFFFFFFFF, 0.07f * net.m1227.ui.Theme.border()));
         }
         if (ownBorder) {
             String m = border.get();

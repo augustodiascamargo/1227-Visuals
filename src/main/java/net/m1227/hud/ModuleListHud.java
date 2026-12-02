@@ -190,7 +190,10 @@ public final class ModuleListHud extends HudModule {
             float rowA = v * v;
             float t = rows.size() <= 1 ? 0f : i / (float) (rows.size() - 1);
             int rowAccent = color.is("Gradient") ? Gfx.mix(ac, alt, t) : ac;
-            if (bg) Gfx.roundedRect(rx, yy, rw, rh, r, Gfx.alpha(0xFF0B0C11, bgOpacity.f() * rowA));
+            if (bg) {
+                Gfx.roundedRect(rx, yy, rw, rh, r, Gfx.alpha(0xFF0B0C11, bgOpacity.f() * rowA));
+                Gfx.roundedOutline(rx, yy, rw, rh, r, 0.5f, Gfx.alpha(0xFFFFFFFF, 0.07f * rowA)); // readable over dark scenes too
+            }
             if (!bar.is("None")) {
                 boolean outer = bar.is("Outer edge");
                 float bx = (right == outer) ? rx + rw - 1.6f : rx;
