@@ -186,7 +186,8 @@ public final class MainMenuScreen extends UiScreen {
                 mc.displayGuiScreen(new GuiMultiplayer(this));
                 break;
             case 2:
-                mc.displayGuiScreen(new SettingsScreen(this, null));
+                // Minecraft's own Options (1227 Settings is a button inside it), like Lunar
+                mc.displayGuiScreen(new net.minecraft.client.gui.GuiOptions(this, mc.gameSettings));
                 break;
             case 3:
                 ClickGui.open(null, this);

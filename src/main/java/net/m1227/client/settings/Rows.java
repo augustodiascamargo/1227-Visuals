@@ -76,13 +76,23 @@ final class Rows {
 
     /** Row background and label (+ optional description); returns the control's y centre. */
     private float base(String label, String desc, float h) {
+        return base(label, desc, h, CONTROL_W);
+    }
+
+    /**
+     * Row background, label and description. control: width the controls on the right need, so
+     * rows with only a switch or a gear keep most of their width for the text (1.28.3: module and
+     * switch rows cut descriptions after a few words while half the row was empty).
+     */
+    private float base(String label, String desc, float h, float control) {
         boolean hv = ui.hover(x, y, w, h);
         float k = ui.anim("row" + label + desc, hv ? 1f : 0f);
         Gfx.roundedRect(x, y, w, h, DS.R_MD, Gfx.mix(DS.SURFACE, DS.SURFACE_2, k));
-        float labelW = w - CONTROL_W - 24;
+        float labelW = w - control - 24;
         if (desc != null && !desc.isEmpty()) {
             Ui.textMedium(Gfx.trim(label, labelW), x + 10, y + 6, DS.T_BODY, DS.TEXT);
-            Ui.text(Gfx.trim(desc, labelW), x + 10, y + 17, DS.T_SMALL, DS.FAINT);
+            // the description is drawn smaller, so it fits more characters in the same width
+            Ui.text(Gfx.trim(desc, labelW / DS.T_SMALL), x + 10, y + 17, DS.T_SMALL, DS.FAINT);
         } else {
             Ui.text(Gfx.trim(label, labelW), x + 10, y + h / 2f - 3.6f, DS.T_BODY, DS.TEXT);
         }
@@ -97,7 +107,7 @@ final class Rows {
         if (!match(label)) return;
         float h = height(desc);
         if (visible(h)) {
-            float cy = base(label, desc, h);
+            float cy = base(label, desc, h, 40);
             ui.toggle(label + "#t", x + w - 34, cy - 6.5f, on, flip);
         }
         y += h + 3;
@@ -130,8 +140,8 @@ final class Rows {
         if (!match(label)) return;
         float h = height(desc);
         if (visible(h)) {
-            float cy = base(label, desc, h);
             float bw = Math.min(CONTROL_W, Ui.width(text, DS.T_BODY) + 24);
+            float cy = base(label, desc, h, bw + 4);
             ui.button(label + "#b", text, x + w - bw - 8, cy - 8, bw, 16, style, true, -1, r);
         }
         y += h + 3;
@@ -180,10 +190,10 @@ final class Rows {
         if (!match(m.name) && !match(m.description)) return;
         float h = 30;
         if (visible(h)) {
-            float cy = base(m.name, m.description, h);
-            float rx = x + w - 8;
             boolean hasSettings = false;
             for (Setting<?> s : m.settings()) if (s.visible()) hasSettings = true;
+            float cy = base(m.name, m.description, h, (hasSettings ? 26 : 0) + (m.toggleable() ? 34 : 0) + 8);
+            float rx = x + w - 8;
             if (hasSettings) {
                 ui.iconButton(m.name + "#g", rx - 18, cy - 9, 18, Glyph.GEAR, "Settings", true, openSettings);
                 rx -= 24;

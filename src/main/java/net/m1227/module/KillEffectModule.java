@@ -61,13 +61,14 @@ public final class KillEffectModule extends Module {
             net.minecraft.client.entity.EntityPlayerSP me = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
             float dx = 0f, dz = 1f;
             if (me != null) {
-                double ddx = t.posX - me.posX, ddz = t.posZ - me.posZ, l = Math.sqrt(ddx * ddx + ddz * ddz);
+                double ddx = e.x - me.posX, ddz = e.z - me.posZ, l = Math.sqrt(ddx * ddx + ddz * ddz);
                 if (l > 1e-3) {
                     dx = (float) (ddx / l);
                     dz = (float) (ddz / l);
                 }
             }
-            play(t.posX, t.posY, t.posZ, t.width, t.height, t, t.renderYawOffset, dx, dz);
+            // where the player was last seen alive (minigame servers respawn or move them at once)
+            play(e.x, e.y, e.z, t.width, t.height, t, t.renderYawOffset, dx, dz);
         } finally {
             net.m1227.vfx.ParticleSystem.endCombat();
         }

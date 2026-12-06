@@ -82,9 +82,39 @@ public final class MenuSystem {
         }
     }
 
+    /** Ids of the buttons 1227 adds to Minecraft's own Options and Video Settings (1.28.3). */
+    private static final int BTN_SETTINGS = 12270, BTN_WINDOW = 12271;
+
     @SubscribeEvent
     public void onInit(GuiScreenEvent.InitGuiEvent.Post e) {
         if (Restyle.handles(e.gui)) buttons.put(e.gui, e.buttonList);
+        int w = e.gui.width, h = e.gui.height;
+        if (e.gui.getClass() == GuiOptions.class) {
+            // in the free row between the FOV/difficulty line and Skin Customization, full width like
+            // Minecraft's own rows: the screen stays Minecraft's, with one way into 1227
+            e.buttonList.add(new GuiButton(BTN_SETTINGS, w / 2 - 155, h / 6 + 18, 310, 20, "1227 Settings..."));
+        } else if (e.gui.getClass() == net.minecraft.client.gui.GuiVideoSettings.class) {
+            // window size and fullscreen resolution next to Done (Done keeps its place on the right)
+            for (GuiButton b : e.buttonList) {
+                if (b.id == 200) {
+                    b.xPosition = w / 2 + 5;
+                    b.width = 150;
+                    e.buttonList.add(new GuiButton(BTN_WINDOW, w / 2 - 155, b.yPosition, 150, 20, "Window Size..."));
+                    break;
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public void onAction(GuiScreenEvent.ActionPerformedEvent.Pre e) {
+        if (e.button.id == BTN_SETTINGS && e.gui.getClass() == GuiOptions.class) {
+            Minecraft.getMinecraft().displayGuiScreen(new SettingsScreen(e.gui, null));
+            e.setCanceled(true);
+        } else if (e.button.id == BTN_WINDOW && e.gui.getClass() == net.minecraft.client.gui.GuiVideoSettings.class) {
+            DisplaySettingsScreen.open();
+            e.setCanceled(true);
+        }
     }
 
     @SubscribeEvent

@@ -31,6 +31,15 @@ public final class InputManager {
         openNextTick = true;
     }
 
+    /**
+     * The screen a newly opened screen should go back to: the current one, except the chat. 1.28.3:
+     * screens opened with a /1227 command went back to an open chat box instead of the game.
+     */
+    public static net.minecraft.client.gui.GuiScreen returnScreen() {
+        net.minecraft.client.gui.GuiScreen s = Minecraft.getMinecraft().currentScreen;
+        return s instanceof net.minecraft.client.gui.GuiChat ? null : s;
+    }
+
     /** Opens any screen on the next client tick (chat closes itself first). */
     public void requestScreen(net.minecraft.client.gui.GuiScreen s) {
         pendingScreen = s;

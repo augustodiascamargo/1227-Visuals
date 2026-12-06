@@ -85,12 +85,50 @@ public final class MusicScreen extends GuiScreen {
             texture(r, x, y, s);
         } else {
             Gfx.roundedRect(x, y, s, s, 3, Gfx.mix(0xFF1E2130, acc, 0.25f));
-            Gfx.text("♪", x + s / 2f - Gfx.textWidth("♪") / 2f, y + s / 2f - 4, 0xFFFFFFFF);
+            // a music note drawn with shapes (the bundled typeface has no glyph for it)
+            float u = s / 24f, nx = x + s / 2f, ny = y + s / 2f;
+            Gfx.circle(nx - 2.5f * u, ny + 4f * u, 2.6f * u, 0xFFFFFFFF);
+            Gfx.rect(nx - 0.2f * u, ny - 6f * u, 1.3f * u, 10f * u, 0xFFFFFFFF);
+            Gfx.line(nx + 0.4f * u, ny - 5.6f * u, nx + 4.5f * u, ny - 3.2f * u, 1.4f * u, 0xFFFFFFFF);
         }
     }
 
+    /**
+     * 1.28.3: like the other 1227 screens, the player lays out in a virtual space at least its own
+     * size (plus a margin) and is drawn scaled down on small GUI spaces (720p and 1080p with GUI
+     * Auto cut off the volume and the cover); text uses the smooth 1227 typeface.
+     */
+    private float fit = 1f;
+
     @Override
-    public void drawScreen(int mx, int my, float pt) {
+    public void setWorldAndResolution(net.minecraft.client.Minecraft mc, int w, int h) {
+        fit = Math.min(1f, Math.min(w / (W + 16f), h / (H + 16f)));
+        super.setWorldAndResolution(mc, Math.round(w / fit), Math.round(h / fit));
+    }
+
+    @Override
+    public void drawScreen(int rawMx, int rawMy, float pt) {
+        int mx = (int) (rawMx / fit), my = (int) (rawMy / fit);
+        boolean scaled = fit < 0.999f;
+        if (scaled) {
+            net.minecraft.client.renderer.GlStateManager.pushMatrix();
+            net.minecraft.client.renderer.GlStateManager.scale(fit, fit, 1f);
+            Gfx.setTransform(0f, 0f, fit);
+        }
+        Gfx.smoothFont(Gfx.guiScale() * fit);
+        try {
+            draw(mx, my, pt);
+        } finally {
+            Gfx.vanillaFont();
+            Gfx.scissorOff();
+            if (scaled) {
+                Gfx.clearTransform();
+                net.minecraft.client.renderer.GlStateManager.popMatrix();
+            }
+        }
+    }
+
+    private void draw(int mx, int my, float pt) {
         clicks.clear();
         areas.clear();
         MusicModule mod = m();

@@ -1,6 +1,5 @@
 package net.m1227.client.menu;
 
-import net.m1227.client.settings.SettingsScreen;
 import net.m1227.client.ui.DS;
 import net.m1227.client.ui.Glyph;
 import net.m1227.client.ui.Ui;
@@ -81,7 +80,7 @@ public final class PauseScreen extends UiScreen {
         y += bh + g;
         ui.button("lan", "Open to LAN", x, y, colW, bh, Ui.SECONDARY, canLan, -1, () -> mc.displayGuiScreen(new GuiShareToLan(this)));
         y += bh + g;
-        ui.button("opts", "Options...", x, y, half, bh, Ui.SECONDARY, true, -1, () -> mc.displayGuiScreen(new SettingsScreen(this, null)));
+        ui.button("opts", "Options...", x, y, half, bh, Ui.SECONDARY, true, -1, () -> mc.displayGuiScreen(new net.minecraft.client.gui.GuiOptions(this, mc.gameSettings)));
         ui.button("modopts", "Mod Options...", x + half + g, y, half, bh, Ui.SECONDARY, true, -1,
                 () -> mc.displayGuiScreen(new net.minecraftforge.fml.client.GuiModList(this))); // what Forge 1.8.9 "Mod Options" opens
         y += bh + g;

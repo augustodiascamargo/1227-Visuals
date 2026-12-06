@@ -138,7 +138,9 @@ public final class AimHelperModule extends Module {
         GlStateManager.translate(p.xCoord - rm.viewerPosX, p.yCoord - rm.viewerPosY, p.zCoord - rm.viewerPosZ);
         GlStateManager.rotate(-rm.playerViewY, 0f, 1f, 0f);
         GlStateManager.rotate(rm.playerViewX, 1f, 0f, 0f);
-        GlStateManager.disableDepth();
+        // 1.28.3: depth-tested like the rest of the module (the visibility check only looks from eye
+        // to eye; a body partly behind a block must not show the light through it)
+        GlStateManager.enableDepth();
         GlStateManager.depthMask(false);
         GlStateManager.disableLighting();
         GlStateManager.disableCull();
@@ -154,7 +156,8 @@ public final class AimHelperModule extends Module {
         quad(0.12f * s * pulse, Math.min(1f, r + 0.5f), Math.min(1f, g + 0.5f), Math.min(1f, b + 0.5f), 1f);
         quad(0.06f * s, 1f, 1f, 1f, 1f);
         GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GlStateManager.enableDepth();
+        GlStateManager.depthMask(true);
+        GlStateManager.enableCull();
         GlStateManager.enableAlpha();
         GlStateManager.popMatrix();
     }

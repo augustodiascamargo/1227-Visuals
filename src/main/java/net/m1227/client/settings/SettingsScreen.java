@@ -137,7 +137,7 @@ public final class SettingsScreen extends UiScreen {
     private void sidebar(float x, float y, float w, float h) {
         Gfx.rect(x + w, y + 8, 0.6f, h - 16, DS.LINE);
         Gfx.logo(x + 10, y + 10, 16, DS.accent(), 0.4f);
-        Ui.textBold("Settings", x + 30, y + 14, DS.T_BODY, DS.TEXT);
+        Ui.textBold("1227 Settings", x + 30, y + 14, DS.T_BODY, DS.TEXT);
         float listTop = y + 34, listH = h - 34 - 34;
         float off = ui.beginScroll("sidebar", x + 4, listTop, w - 8, listH);
         float iy = listTop - off;

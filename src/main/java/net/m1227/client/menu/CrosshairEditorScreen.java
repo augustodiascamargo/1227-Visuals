@@ -39,7 +39,7 @@ public final class CrosshairEditorScreen extends UiScreen {
     }
 
     public static void open() {
-        InputManager.INSTANCE.requestScreen(new CrosshairEditorScreen(Minecraft.getMinecraft().currentScreen));
+        InputManager.INSTANCE.requestScreen(new CrosshairEditorScreen(InputManager.returnScreen()));
     }
 
     private void background(float x, float y, float w, float h) {

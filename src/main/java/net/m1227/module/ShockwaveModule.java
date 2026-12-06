@@ -64,7 +64,7 @@ public final class ShockwaveModule extends Module {
         net.m1227.vfx.ParticleSystem.beginCombat();
         try {
             if (!onKill.on()) return;
-            trigger(e.target.posX, e.target.posY, e.target.posZ, 0.6f);
+            trigger(e.x, e.y, e.z, 0.6f);
         } finally {
             net.m1227.vfx.ParticleSystem.endCombat();
         }

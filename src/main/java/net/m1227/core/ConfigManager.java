@@ -34,9 +34,10 @@ public final class ConfigManager {
      * Current file format. 1 = up to 1.19, 2 = 1.20 (adds "client" and migrations), 3 = 1.20.2,
      * 4 = 1.28 (HUD positions are fractions of the free space, see HudModule#anchor),
      * 5 = 1.28.1 (Motion Blur: the old Dynamic/Constant "Mode" is now "Trigger"),
-     * 6 = 1.28.2 (Display: "Use the chosen fullscreen mode with F11" back off, see migrate).
+     * 6 = 1.28.2 (Display: "Use the chosen fullscreen mode with F11" back off, see migrate),
+     * 7 = 1.28.3 (Options opens Minecraft's own screen again, see migrate).
      */
-    public static final int FORMAT = 6;
+    public static final int FORMAT = 7;
     private static int failures;
 
     private ConfigManager() {}
@@ -262,6 +263,14 @@ public final class ConfigManager {
             JsonObject d = mods.getAsJsonObject("Display");
             if (d.has("settings") && d.get("settings").isJsonObject()) {
                 d.getAsJsonObject("settings").addProperty("Use the chosen fullscreen mode with F11", false);
+            }
+        }
+        if (v < 7 && mods != null && mods.has("Interface") && mods.get("Interface").isJsonObject()) {
+            // 1.28.3 (owner's request): Options opens Minecraft's own screen, like Lunar; 1227 Settings
+            // is a button inside it. Turned off once; "Options opens 1227 Settings" brings it back.
+            JsonObject i = mods.getAsJsonObject("Interface");
+            if (i.has("settings") && i.get("settings").isJsonObject()) {
+                i.getAsJsonObject("settings").addProperty("Options opens 1227 Settings", false);
             }
         }
         root.addProperty("version", FORMAT);

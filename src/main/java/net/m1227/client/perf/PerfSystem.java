@@ -183,16 +183,43 @@ public final class PerfSystem {
         if (e.phase != TickEvent.Phase.END) return;
         Benchmark.frame();
         applyFpsControl();
+        backgroundPace();
         net.m1227.module.LowLatencyModule ll = net.m1227.module.LowLatencyModule.INSTANCE;
         if (ll != null && ll.finishFrames()) org.lwjgl.opengl.GL11.glFinish();
     }
 
+    private long bgNext;
+
+    /**
+     * 1.28.3: the background limit paces frames itself (sleeps until the next frame is due) instead
+     * of lowering Minecraft's own Max Framerate. Before, the lowered value was written to
+     * options.txt whenever Minecraft saved its options with the game in the background (for
+     * example closing Options after an Alt+Tab), and became the player's permanent cap.
+     */
+    private void backgroundPace() {
+        PerformanceModule p = p();
+        if (p == null || !p.backgroundLimit.on() || Display.isActive() || Benchmark.running()) {
+            bgNext = 0L;
+            return;
+        }
+        long period = 1000000000L / Math.max(5, p.backgroundFps.i());
+        long now = System.nanoTime();
+        if (bgNext == 0L || now - bgNext > period * 4) bgNext = now; // start, or catch up after a stall
+        bgNext += period;
+        long wait = bgNext - now;
+        if (wait <= 0L) return;
+        try {
+            Thread.sleep(wait / 1000000L, (int) (wait % 1000000L));
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     /** The cap Minecraft should use right now. */
     private int wantedLimit(Minecraft mc, int user) {
-        PerformanceModule p = p();
-        if (p.backgroundLimit.on() && !Display.isActive() && !Benchmark.running()) return Math.max(5, p.backgroundFps.i());
-        // the video settings screen shows and saves your own value
-        if (mc.currentScreen instanceof net.minecraft.client.gui.GuiVideoSettings) return user;
+        // 1.28.3: while any screen is open Minecraft can save options.txt (closing Options, Video
+        // Settings, Controls...), so it always holds your own value there
+        if (mc.currentScreen != null) return user;
         net.m1227.module.LowLatencyModule ll = net.m1227.module.LowLatencyModule.INSTANCE;
         if (ll != null && ll.isEnabled()) {
             int c = ll.vanillaCap();
@@ -212,7 +239,7 @@ public final class PerfSystem {
         applied = want;
         // VSync from the Low Latency mode (restored when it is off)
         net.m1227.module.LowLatencyModule ll = net.m1227.module.LowLatencyModule.INSTANCE;
-        Boolean v = ll != null && ll.isEnabled() && !(mc.currentScreen instanceof net.minecraft.client.gui.GuiVideoSettings) ? ll.vsyncWanted() : null;
+        Boolean v = ll != null && ll.isEnabled() && mc.currentScreen == null ? ll.vsyncWanted() : null;
         if (v != null) {
             if (!vsyncOverride) {
                 userVsync = gs.enableVsync;

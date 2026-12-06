@@ -57,7 +57,7 @@ public final class PerfDashboardScreen extends UiScreen {
 
     public static void open(int tab) {
         lastTab = tab < 0 ? lastTab : tab;
-        InputManager.INSTANCE.requestScreen(new PerfDashboardScreen(Minecraft.getMinecraft().currentScreen, lastTab));
+        InputManager.INSTANCE.requestScreen(new PerfDashboardScreen(InputManager.returnScreen(), lastTab));
     }
 
     @Override
@@ -96,11 +96,16 @@ public final class PerfDashboardScreen extends UiScreen {
     /** Line graph of n values (oldest first) in a box, with optional guide lines. */
     private static void graph(float[] v, int n, float x, float y, float w, float h, float max, int color, float... guides) {
         Gfx.roundedRect(x, y, w, h, DS.R_SM, DS.SURFACE_2);
+        float lastLabel = Float.MAX_VALUE;
         for (float g : guides) {
             if (g >= max) continue;
             float gy = y + h - g / max * h;
             Gfx.rect(x + 2, gy, w - 4, 0.5f, DS.LINE_STRONG);
-            Ui.text(Math.round(g) + "", x + 3, gy - 7, 0.6f, DS.FAINT);
+            // 1.28.3: guide labels too close together were drawn on top of each other
+            if (lastLabel - gy >= 7f) {
+                Ui.text(Math.round(g) + "", x + 3, gy - 7, 0.6f, DS.FAINT);
+                lastLabel = gy;
+            }
         }
         if (n < 2) {
             Ui.textCenter("no data yet", x + w / 2f, y + h / 2f - 3, DS.T_SMALL, DS.FAINT);
@@ -114,6 +119,22 @@ public final class PerfDashboardScreen extends UiScreen {
             px = gx;
             py = gy;
         }
+    }
+
+    private final float[] sorted = new float[1024];
+
+    /**
+     * Top of a frame-time graph: 1.4x the 99th percentile (at least 20 ms). 1.28.3: it was 1.1x the
+     * single worst frame, so one hitch flattened every other frame into a line at the bottom;
+     * now a hitch is clipped at the top edge and the normal frames stay readable.
+     */
+    private float graphScale(float[] v, int n) {
+        n = Math.min(n, sorted.length);
+        if (n <= 0) return 20f;
+        System.arraycopy(v, 0, sorted, 0, n);
+        java.util.Arrays.sort(sorted, 0, n);
+        float p99 = sorted[Math.min(n - 1, (int) (n * 0.99f))];
+        return Math.max(20f, p99 * 1.4f);
     }
 
     private void section(String title, float x, float y) {
@@ -184,9 +205,7 @@ public final class PerfDashboardScreen extends UiScreen {
         section("FRAME TIME, LAST " + Math.min(600, f.frames10s) + " FRAMES (ms)", x, y);
         y += 12;
         int n = f.recent(buf);
-        float mx = 0;
-        for (int i = 0; i < n; i++) mx = Math.max(mx, buf[i]);
-        graph(buf, n, x, y, w, 60, Math.max(20f, mx * 1.1f), DS.accent(), 6.94f, 16.7f, 33.3f);
+        graph(buf, n, x, y, w, 60, graphScale(buf, n), DS.accent(), 6.94f, 16.7f, 33.3f);
         y += 68;
         section("FPS, LAST 5 MINUTES (ONE POINT PER SECOND)", x, y);
         y += 12;
@@ -361,6 +380,7 @@ public final class PerfDashboardScreen extends UiScreen {
         row("Uncertain (weak evidence)", String.valueOf(CombatTracker.weak), ESTIMATE, x, yy += 11, col);
         row("Unconfirmed (no evidence)", String.valueOf(CombatTracker.none), ESTIMATE, x, yy += 11, col);
         row("Unknown", String.valueOf(CombatTracker.unknown), ESTIMATE, x, yy += 11, col);
+        float leftEnd = yy; // 1.28.3: the left column is one row longer; the text below waits for it
         yy = y;
         double rate = CombatTracker.feedbackRate();
         row("Estimated Hit Feedback Rate", Double.isNaN(rate) ? "" : Math.round(rate * 100) + "%", Double.isNaN(rate) ? NA : ESTIMATE, x2, yy, col);
@@ -369,7 +389,7 @@ public final class PerfDashboardScreen extends UiScreen {
         float win = (float) HitEvidence.windowMs(LatencyMonitor.INSTANCE.bestRttMs());
         row("Evidence window", Math.round(win) + " ms", ESTIMATE, x2, yy += 11, col);
         row("Combo now", String.valueOf(CombatTracker.combo()), ESTIMATE, x2, yy += 11, col);
-        y = yy + 16;
+        y = Math.max(yy, leftEnd) + 16;
         y = para("Strong = the server's hurt signal plus another sign (health drop, knockback or critical) and nothing else that could have "
                 + "caused it. Moderate = hurt signal alone. Weak = damage seen, but another player, a projectile, fire/poison, or a signal "
                 + "faster than any round trip could explain it. Unconfirmed = no sign of damage in the window (not \"rejected\"). Unknown = "
@@ -559,9 +579,7 @@ public final class PerfDashboardScreen extends UiScreen {
             section("SELECTED: " + r.date + "  " + r.label, x, y);
             y += 12;
             if (r.graph != null) {
-                float mx = 0;
-                for (float v : r.graph) mx = Math.max(mx, v);
-                graph(r.graph, r.graph.length, x, y, w, 56, Math.max(20f, mx * 1.1f), DS.accent(), 6.94f, 16.7f, 33.3f);
+                graph(r.graph, r.graph.length, x, y, w, 56, graphScale(r.graph, r.graph.length), DS.accent(), 6.94f, 16.7f, 33.3f);
                 y += 62;
                 Ui.text("Slowest frame of each slice of the run (ms).", x, y, 0.66f, DS.FAINT);
                 y += 12;

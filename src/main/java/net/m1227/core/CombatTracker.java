@@ -45,7 +45,6 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  */
 public final class CombatTracker {
     private static final long TRACK_MS = 8000L;
-    private static final long KILL_MS = 2500L;
 
     // --------------------------------------------------------------- public events (unchanged API)
 
@@ -67,9 +66,18 @@ public final class CombatTracker {
 
     public static class KillEvent extends Event {
         public final EntityLivingBase target;
+        /** Where the player was last seen alive (servers often move or respawn them at once). */
+        public final double x, y, z;
 
         public KillEvent(EntityLivingBase target) {
+            this(target, target.posX, target.posY, target.posZ);
+        }
+
+        public KillEvent(EntityLivingBase target, double x, double y, double z) {
             this.target = target;
+            this.x = x;
+            this.y = y;
+            this.z = z;
         }
     }
 
@@ -117,7 +125,15 @@ public final class CombatTracker {
     private static long otherSwingAt;
     private static int otherSwingTarget = -1;
     private static float selfHealth = -1f;
-    private static boolean likelyHitSinceAttack;
+    /**
+     * 1.28.3 kill detection: the last player you landed a confirmed hit on, when, and where it was
+     * last seen alive. It is not cleared by further clicks (before, every click reset the "hit
+     * since attack" flag, and on minigame servers the lethal hit is cancelled server-side, so a kill
+     * almost never had a confirmed hit after the last click). See {@link KillSignals}.
+     */
+    private static EntityLivingBase victim;
+    private static long victimHitMs;
+    private static double victimX, victimY, victimZ;
     private static int selfHurtPrev;
 
     /** One instance is registered on the event bus by the mod. */
@@ -191,7 +207,6 @@ public final class CombatTracker {
         }
         target = t;
         attackTimeMs = System.currentTimeMillis();
-        likelyHitSinceAttack = false;
         net.minecraft.client.entity.EntityPlayerSP p = mc.thePlayer;
         Attempt a = RING[ringHead];
         ringHead = (ringHead + 1) % RING.length;
@@ -268,8 +283,8 @@ public final class CombatTracker {
             if (p.getOpCode() == 2) {
                 if (en == mc.thePlayer) selfHurt(s.nanos);
                 else hurtSignal(mc, en, s.nanos);
-            } else if (p.getOpCode() == 3 && en == target) {
-                killCheck(true);
+            } else if (p.getOpCode() == 3 && en == victim) {
+                kill("death", true);
             }
             return;
         }
@@ -409,7 +424,11 @@ public final class CombatTracker {
         long now = System.currentTimeMillis();
         combo = now - lastHitMs > 2000L ? 1 : combo + 1;
         lastHitMs = now;
-        likelyHitSinceAttack = true;
+        victim = t;
+        victimHitMs = now;
+        victimX = t.posX;
+        victimY = t.posY;
+        victimZ = t.posZ;
         CombatLog.INSTANCE.hit(System.nanoTime());
         if (combo >= 2) CombatLog.INSTANCE.add(System.nanoTime(), CombatLog.Kind.COMBO, combo + " hits", 0xFFB6E35A);
         MinecraftForge.EVENT_BUS.post(new HitEvent(t, dx, 0.2f, dz, a.critChance));
@@ -473,7 +492,7 @@ public final class CombatTracker {
             boolean kbDone = a.hurtAt == 0L || a.facts.knockback || a.kbTicks >= 6;
             if ((windowOver && kbDone) || now - a.time() > w + 400_000_000L) finish(a, now);
         }
-        killCheck(false);
+        watchVictim(mc);
     }
 
     private static void finish(Attempt a, long now) {
@@ -506,22 +525,73 @@ public final class CombatTracker {
         }
     }
 
-    private static void killCheck(boolean deathPacket) {
-        EntityLivingBase t = target;
-        if (t == null || !likelyHitSinceAttack) return;
-        if (System.currentTimeMillis() - lastHitMs > KILL_MS) return;
-        if (deathPacket || t.isDead || t.getHealth() <= 0f) {
-            CombatLog.INSTANCE.add(System.nanoTime(), CombatLog.Kind.KILL, t.getName(), 0xFF3DDC97);
-            MinecraftForge.EVENT_BUS.post(new KillEvent(t));
-            target = null;
-            likelyHitSinceAttack = false;
+    /** Per tick: the signs a server gives when the player you just hit has died. */
+    private static void watchVictim(Minecraft mc) {
+        EntityLivingBase v = victim;
+        if (v == null) return;
+        long age = System.currentTimeMillis() - victimHitMs;
+        if (age > KillSignals.CHAT_KILL_MS) {
+            victim = null;
+            return;
         }
+        boolean recent = age <= KillSignals.KILL_MS;
+        if (recent) {
+            if (v.getHealth() <= 0f) {
+                kill("health", false);
+                return;
+            }
+            // removed from the world: vanilla death, instant respawn (a new entity), or hidden as a spectator
+            if (v.isDead || v.worldObj != mc.theWorld) {
+                kill("removed", false);
+                return;
+            }
+            if (spectator(mc, v)) {
+                kill("spectator", false);
+                return;
+            }
+        }
+        if (!v.isDead) {
+            // where it was last seen alive: the effect plays there, not at a respawn point
+            victimX = v.posX;
+            victimY = v.posY;
+            victimZ = v.posZ;
+        }
+    }
+
+    private static boolean spectator(Minecraft mc, EntityLivingBase v) {
+        if (!(v instanceof EntityPlayer) || mc.getNetHandler() == null) return false;
+        net.minecraft.client.network.NetworkPlayerInfo info = mc.getNetHandler().getPlayerInfo(v.getUniqueID());
+        return info != null && info.getGameType() == net.minecraft.world.WorldSettings.GameType.SPECTATOR;
+    }
+
+    /** Kill messages in chat (void kills, servers that announce instead of killing). */
+    @SubscribeEvent
+    public void onChat(net.minecraftforge.client.event.ClientChatReceivedEvent e) {
+        EntityLivingBase v = victim;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (v == null || mc.thePlayer == null || e.message == null) return;
+        long age = System.currentTimeMillis() - victimHitMs;
+        if (age > KillSignals.CHAT_KILL_MS) return;
+        if (KillSignals.chatMeansKill(e.message.getUnformattedText(), v.getName(), mc.thePlayer.getName(), age <= KillSignals.KILL_MS)) {
+            kill("chat", false);
+        }
+    }
+
+    private static void kill(String why, boolean deathPacket) {
+        EntityLivingBase t = victim;
+        if (t == null) return;
+        if (deathPacket && System.currentTimeMillis() - victimHitMs > KillSignals.KILL_MS) return;
+        victim = null;
+        if (target == t) target = null;
+        CombatLog.INSTANCE.add(System.nanoTime(), CombatLog.Kind.KILL, t.getName() + "  (" + why + ")", 0xFF3DDC97);
+        MinecraftForge.EVENT_BUS.post(new KillEvent(t, victimX, victimY, victimZ));
     }
 
     @SubscribeEvent
     public void onWorldUnload(WorldEvent.Unload e) {
         finishAll(true);
         target = null;
+        victim = null;
         lastHurtTarget = -1;
         selfHealth = -1f;
     }

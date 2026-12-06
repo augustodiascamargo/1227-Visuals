@@ -29,7 +29,8 @@ public final class InterfaceModule extends Module {
         pauseMenu = add(new Setting.Bool("1227 pause menu", true));
         servers = add(new Setting.Bool("1227 server list", true));
         worlds = add(new Setting.Bool("1227 world list", true));
-        options = add(new Setting.Bool("Options opens 1227 Settings", true));
+        // 1.28.3: off by default; Options is Minecraft's own screen (with a "1227 Settings..." button), like Lunar
+        options = add(new Setting.Bool("Options opens 1227 Settings", false));
         death = add(new Setting.Bool("1227 death screen", true));
         disconnect = add(new Setting.Bool("1227 disconnect screen", true));
         restyle = add(new Setting.Bool("Restyle connecting, loading and confirmation screens", true));

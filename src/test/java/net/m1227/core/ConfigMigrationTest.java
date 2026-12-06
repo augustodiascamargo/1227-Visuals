@@ -55,4 +55,13 @@ public class ConfigMigrationTest {
         assertFalse(s.get("Use the chosen fullscreen mode with F11").getAsBoolean());
         assertTrue(s.get("Use the saved window size at start-up").getAsBoolean()); // a choice the player made stays
     }
+
+    @Test
+    public void optionsOpensMinecraftsScreenAgain() {
+        JsonObject root = parse("{\"version\":6,\"modules\":{\"Interface\":{\"settings\":{\"Options opens 1227 Settings\":true,\"1227 pause menu\":true}}}}");
+        ConfigManager.migrate(root);
+        JsonObject s = root.getAsJsonObject("modules").getAsJsonObject("Interface").getAsJsonObject("settings");
+        assertFalse(s.get("Options opens 1227 Settings").getAsBoolean());
+        assertTrue(s.get("1227 pause menu").getAsBoolean());
+    }
 }

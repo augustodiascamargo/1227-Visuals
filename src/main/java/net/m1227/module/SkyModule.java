@@ -97,6 +97,9 @@ public final class SkyModule extends Module {
     private final Setting.Num speed, brightness, starDensity, tintAmount, transition;
     private final Setting.Col tint;
     private final Setting.Bool showBody, fogMatch;
+    /** 1.28.3: smooth per-pixel gradient, and more control over the look. */
+    private final Setting.Bool smoothGradient, stormFlashes;
+    private final Setting.Num horizonHeight, saturation, horizonGlowAmount;
     private final IRenderHandler renderer = new Renderer();
 
     private SkyPreset shown, previous;
@@ -123,6 +126,11 @@ public final class SkyModule extends Module {
         tint = add(new Setting.Col("Tint color", 0x8B5CFF));
         tintAmount = add(new Setting.Num("Tint strength", 0.0, 0.0, 1.0, 0.05, ""));
         transition = add(new Setting.Num("Transition time", 1.5, 0.2, 5.0, 0.1, "s"));
+        saturation = add(new Setting.Num("Saturation", 1.0, 0.0, 1.5, 0.05, "x"));
+        horizonHeight = add(new Setting.Num("Horizon height", 1.0, 0.4, 2.0, 0.05, "x"));
+        horizonGlowAmount = add(new Setting.Num("Horizon glow", 1.0, 0.0, 2.0, 0.1, "x"));
+        smoothGradient = add(new Setting.Bool("Smooth gradient (no bands)", true));
+        stormFlashes = add(new Setting.Bool("Storm flashes", true));
         showBody = add(new Setting.Bool("Sun / moon / planet", true));
         fogMatch = add(new Setting.Bool("Fog matches sky", true));
         picture = add(new Setting.Mode("Picture sky", "Off", pictureNames()));
@@ -327,7 +335,7 @@ public final class SkyModule extends Module {
     }
 
     private void color(int c, float a) {
-        c = tinted(c);
+        c = saturated(tinted(c));
         float b = brightness.f();
         GL11.glColor4f(Math.min(1f, ((c >> 16) & 255) / 255f * b), Math.min(1f, ((c >> 8) & 255) / 255f * b),
                 Math.min(1f, (c & 255) / 255f * b), Math.min(1f, a));
@@ -376,7 +384,7 @@ public final class SkyModule extends Module {
                 shaderLayer(shown, 1f, t);
                 if (previous != null) layers(previous, 1f - m, t, sunAngle);
                 layers(shown, m, t, sunAngle);
-                stormFlash(previous, shown, m, t);
+                if (stormFlashes.on()) stormFlash(previous, shown, m, t);
             }
 
             GL11.glColor4f(1f, 1f, 1f, 1f);
@@ -415,11 +423,21 @@ public final class SkyModule extends Module {
         GlStateManager.disableTexture2D();
     }
 
+    private final float[] gTop = new float[3], gHor = new float[3], gBot = new float[3];
+
     private void gradient(SkyPreset a, SkyPreset b, float m) {
         int top = a == null ? b.top : blend(a.top, b.top, m);
         int hor = a == null ? b.horizon : blend(a.horizon, b.horizon, m);
         int bot = a == null ? b.bottom : blend(a.bottom, b.bottom, m);
-        final int lat = 16, lon = 32;
+        // 1.28.3: colour per pixel (smooth, dithered); the old per-ring colouring showed bands
+        boolean shader = smoothGradient.on() && net.m1227.vfx.SkyGradientShader.available();
+        if (shader) {
+            rgb(top, gTop);
+            rgb(hor, gHor);
+            rgb(bot, gBot);
+            net.m1227.vfx.SkyGradientShader.begin(gTop, gHor, gBot, horizonHeight.f());
+        }
+        final int lat = shader ? 16 : 48, lon = 32;
         float r = 95f;
         for (int i = 0; i < lat; i++) {
             double a0 = Math.PI * (-0.5 + (double) i / lat), a1 = Math.PI * (-0.5 + (double) (i + 1) / lat);
@@ -433,13 +451,43 @@ public final class SkyModule extends Module {
             }
             GL11.glEnd();
         }
+        if (shader) net.m1227.vfx.SkyGradientShader.end();
     }
 
+    /** Same curve as the shader (fallback without shaders): smooth ease-out, no kink at the horizon. */
     private void gradColor(double el, int top, int hor, int bot) {
         int c;
-        if (el < 0) c = blend(hor, bot, (float) Math.min(1.0, -el / 0.35));
-        else c = blend(hor, top, (float) Math.pow(Math.min(1.0, el / 1.2), 0.6));
+        if (el < 0) c = blend(hor, bot, (float) smooth(Math.min(1.0, -el / 0.35)));
+        else {
+            double t = Math.min(1.0, el / (1.2 * Math.max(0.2, horizonHeight.get())));
+            c = blend(hor, top, (float) (1.0 - Math.pow(1.0 - t, 1.8)));
+        }
         color(c, 1f);
+    }
+
+    private static double smooth(double x) {
+        return x * x * (3 - 2 * x);
+    }
+
+    /** Colour as 0..1 RGB with tint, saturation and brightness, like color() gives the GL. */
+    private void rgb(int c, float[] out) {
+        c = saturated(tinted(c));
+        float b = brightness.f();
+        out[0] = Math.min(1f, ((c >> 16) & 255) / 255f * b);
+        out[1] = Math.min(1f, ((c >> 8) & 255) / 255f * b);
+        out[2] = Math.min(1f, (c & 255) / 255f * b);
+    }
+
+    /** Saturation setting: 0 = grey, 1 = the preset's own colours, up to 1.5 = more vivid. */
+    private int saturated(int c) {
+        float s = saturation.f();
+        if (Math.abs(s - 1f) < 0.01f) return c;
+        float r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+        float l = 0.299f * r + 0.587f * g + 0.114f * b;
+        int nr = Math.max(0, Math.min(255, Math.round(l + (r - l) * s)));
+        int ng = Math.max(0, Math.min(255, Math.round(l + (g - l) * s)));
+        int nb = Math.max(0, Math.min(255, Math.round(l + (b - l) * s)));
+        return (nr << 16) | (ng << 8) | nb;
     }
 
     private void horizonGlow(SkyPreset p, float w) {
@@ -447,7 +495,7 @@ public final class SkyModule extends Module {
         GL11.glBegin(GL11.GL_QUAD_STRIP);
         for (int j = 0; j <= 48; j++) {
             double az = TAU * j / 48;
-            color(p.glowColor, 0.55f * p.glow * w);
+            color(p.glowColor, 0.55f * p.glow * w * horizonGlowAmount.f());
             GL11.glVertex3d(Math.cos(az) * r, -2, Math.sin(az) * r);
             color(p.glowColor, 0f);
             GL11.glVertex3d(Math.cos(0.32) * Math.cos(az) * r, Math.sin(0.32) * r, Math.cos(0.32) * Math.sin(az) * r);

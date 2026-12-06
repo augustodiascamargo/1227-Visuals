@@ -36,7 +36,7 @@ public final class DisplaySettingsScreen extends UiScreen {
     }
 
     public static void open() {
-        InputManager.INSTANCE.requestScreen(new DisplaySettingsScreen(Minecraft.getMinecraft().currentScreen));
+        InputManager.INSTANCE.requestScreen(new DisplaySettingsScreen(InputManager.returnScreen()));
     }
 
     private void change(String what, Runnable apply, Runnable keep) {
