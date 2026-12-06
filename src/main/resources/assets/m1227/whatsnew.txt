@@ -1,3 +1,4 @@
+Kill effects work on minigame servers; Options like Minecraft with a 1227 Settings button; smooth sky without bands
 Display no longer breaks the resolution; simpler pause menu like the original; client settings only in Options
 Directional motion blur (hand stays sharp), one-dock HUD editor, cleaner Module List and pause menu
 New Graphite look, module grid, Module List HUD, smooth HUD font; HUD stays glued to screen edges at any resolution

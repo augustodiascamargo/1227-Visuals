@@ -1,4 +1,4 @@
-# 1227 — v1.28.2 (Minecraft 1.8.9 · Forge 11.15.1.2318 · Java 8)
+# 1227 — v1.28.3 (Minecraft 1.8.9 · Forge 11.15.1.2318 · Java 8)
 
 Mod client-side, quase todo visual. Não desenha através de paredes e não muda alcance, timing de
 ataque, hitbox ou pacotes do jogo. Três coisas vão além do visual e estão descritas em
@@ -192,6 +192,34 @@ nada depende de Lunar ou de outro launcher.
 ### Licença dos modelos enviados
 O modelo do Tung Sahur (ZAHUR.fbx + textura) e a butterfly knife (.blend) foram enviados pelo usuário. Antes de
 publicar o 1227, confira a licença de cada um (por exemplo, se exigem crédito ao autor) e coloque o crédito aqui.
+
+## Mudanças na v1.28.3
+
+**Correções reportadas**
+- **Efeitos de morte não funcionavam em servidores como o Mush.** Causa: cada clique apagava a confirmação do
+  último acerto, e esses servidores cancelam o golpe final e não matam o jogador do jeito do Minecraft
+  (respawn instantâneo, espectador, mensagem no chat). Agora o acerto confirmado vale por jogador e a morte é
+  reconhecida também quando o jogador some do mundo, vira espectador ou quando o chat anuncia a morte com o
+  nome dele e o seu (até 15 s depois, para kills no void) ou com o nome dele e uma palavra de morte logo após
+  o seu golpe. O efeito toca onde o jogador foi visto vivo. Só leitura: nada é enviado nem alterado.
+- **Céu com "divisões" (faixas).** O degradê era pintado em 16 anéis; agora a cor é calculada por pixel
+  (shader) com curva suave e um leve dithering. Opções novas: Saturation, Horizon height, Horizon glow,
+  Smooth gradient e Storm flashes.
+- **Configurações como no Minecraft normal (pedido, como no Lunar).** Options abre as telas do Minecraft em
+  todos os lugares; dentro delas há um botão **"1227 Settings..."** para as páginas do 1227, e em Video
+  Settings um botão **"Window Size..."**. **Padrão alterado:** "Options opens 1227 Settings" vem desligado
+  e configs antigas desligam uma vez (formato 7), a pedido do dono do projeto.
+
+**Revisão**
+- **Max Framerate preso em 15:** o limite de FPS em segundo plano baixava o Max Framerate do Minecraft e esse
+  valor podia ser salvo no `options.txt`. Agora o 1227 controla o ritmo sozinho e as Opções sempre guardam o
+  seu valor. Se o seu ficou em 15, ajuste de novo em Video Settings.
+- Aim Helper: o ponto de luz agora respeita blocos na frente (nada através de paredes).
+- Telas abertas por `/1227 hud`, `/1227 perf` voltam para o jogo, não para o chat.
+- Tela de música cabe em telas pequenas e usa a fonte do 1227.
+- Páginas do 1227 Settings: descrições usam a largura livre da linha.
+- Performance Dashboard: escala do gráfico legível, rótulos e linhas não se sobrepõem.
+- Opções não quebram quando o idioma salvo não existe.
 
 ## Mudanças na v1.28.2
 

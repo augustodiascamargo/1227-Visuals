@@ -460,3 +460,22 @@ no seu PC nem na sua placa de vídeo); por isso precisam de teste no seu jogo.
     Settings nem achar "Display" na busca; Display, Interface, Menu Style, Client, Presets, Performance e
     Server Profiles continuam ajustáveis pelas Opções.
 
+## v1.28.3
+
+Compilado e testado automaticamente aqui (76 testes). Visto no cliente de desenvolvimento (tela virtual):
+Options do Minecraft com "1227 Settings..." e "Window Size...", kill por mensagem de chat e kill normal, painel
+de desempenho, tela de música. Falta no seu jogo e em servidor:
+
+88. **Efeitos de morte em servidor (Mush, BedWars, SkyWars):** matar alguém na espada, com arco e jogando no void;
+    o Kill Effect deve tocar onde o jogador estava. Conferir que **não** toca quando o alvo usa pérola ou poção de
+    invisibilidade logo depois de apanhar. Se algum servidor não funcionar, mande a mensagem de kill que aparece
+    no chat (print).
+89. **Opções:** Options (menu principal, pausa) abre as telas do Minecraft; "1227 Settings..." abre as páginas
+    do 1227 e o Done volta para as Opções; em Video Settings, "Window Size..." abre o Display.
+90. **Céu:** com um céu claro (Lavender Dusk, Pastel Dream, Candy Clouds), olhar para cima: sem anéis/faixas.
+    Testar Saturation, Horizon height, Horizon glow e Storm flashes.
+91. **Max Framerate:** ajustar em Video Settings, dar Alt+Tab com a pausa aberta, voltar, abrir e fechar Options:
+    o valor não deve mudar (nem depois de reiniciar o jogo).
+92. **Aim Helper:** alvo parcialmente atrás de um bloco: o ponto de luz não aparece através do bloco.
+93. **Telas:** `/1227 perf` e Esc voltam ao jogo (não ao chat); a tela de música (M) cabe inteira em 720p/1080p.
+
