@@ -479,3 +479,13 @@ de desempenho, tela de música. Falta no seu jogo e em servidor:
 92. **Aim Helper:** alvo parcialmente atrás de um bloco: o ponto de luz não aparece através do bloco.
 93. **Telas:** `/1227 perf` e Esc voltam ao jogo (não ao chat); a tela de música (M) cabe inteira em 720p/1080p.
 
+## v1.28.4
+
+Compilado e testado automaticamente aqui (77 testes); visto no cliente de desenvolvimento: cor única (menu,
+switches, Module List, HUD, editor) e o botão Edit HUD.
+
+94. **Uma cor para todos os mods:** ligar "One color for every module" e escolher uma cor; conferir efeitos
+    (Hit/Kill Effect, Target Aura, Trails, Wings, Halo), o menu e o HUD; vida/dano dos Damage Numbers e o
+    ping continuam verde/vermelho; desligar devolve as cores de antes.
+95. **Edit HUD no menu:** Right Ctrl > botão "Edit HUD" no topo abre o editor; Done volta ao jogo.
+

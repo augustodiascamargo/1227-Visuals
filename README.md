@@ -1,4 +1,4 @@
-# 1227 — v1.28.3 (Minecraft 1.8.9 · Forge 11.15.1.2318 · Java 8)
+# 1227 — v1.28.4 (Minecraft 1.8.9 · Forge 11.15.1.2318 · Java 8)
 
 Mod client-side, quase todo visual. Não desenha através de paredes e não muda alcance, timing de
 ataque, hitbox ou pacotes do jogo. Três coisas vão além do visual e estão descritas em
@@ -192,6 +192,19 @@ nada depende de Lunar ou de outro launcher.
 ### Licença dos modelos enviados
 O modelo do Tung Sahur (ZAHUR.fbx + textura) e a butterfly knife (.blend) foram enviados pelo usuário. Antes de
 publicar o 1227, confira a licença de cada um (por exemplo, se exigem crédito ao autor) e coloque o crédito aqui.
+
+## Mudanças na v1.28.4
+
+- **Uma cor para todos os mods** (pedido): 1227 Settings > Interface > "One color for every module" e
+  "Color for every module". Efeitos, auras, cosméticos, destaques, a cor de acento do menu/HUD e as
+  notificações passam a usar essa cor; as cores secundárias (Color 2, Second color, Tip color...) usam um
+  tom mais claro dela para os degradês continuarem com profundidade. Cores com significado ou de texto e
+  fundo mantêm as suas (vida/dano, vitória/derrota, dentro/fora de alcance, texto, névoa, letras, fundo do
+  menu). Desligado por padrão; cada cor própria continua salva e volta quando você desliga.
+- **Botão "Edit HUD"** no menu de módulos (Right Ctrl), ao lado de "Style & color" (o antigo "Menu style",
+  que abre a página onde ficam o estilo e a cor única).
+- Dynamic Island: os pontos decorativos (servidor, coordenadas, velocidade, relógio) seguem a cor única;
+  FPS e ping mantêm as cores de qualidade.
 
 ## Mudanças na v1.28.3
 

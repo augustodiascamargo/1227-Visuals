@@ -32,7 +32,8 @@ public final class Notifier {
         }
         title = t;
         detail = d;
-        color = rgb;
+        // 1.28.4: the 1227 purple follows the accent colour (and "One color for every module")
+        color = rgb == ACCENT ? net.m1227.module.ClientModule.accent() & 0xFFFFFF : rgb;
         duration = ms;
         time = System.currentTimeMillis();
     }

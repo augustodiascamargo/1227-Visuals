@@ -332,18 +332,24 @@ public final class DynamicIslandModule extends Module {
         }
         if (showServer.on()) {
             ServerData sd = mc.getCurrentServerData();
-            add(sd != null ? sd.serverIP : "Singleplayer", 0xFF9F43);
+            add(sd != null ? sd.serverIP : "Singleplayer", deco(0xFF9F43));
         }
-        if (showCoords.on()) add((int) Math.floor(p.posX) + " " + (int) Math.floor(p.posY) + " " + (int) Math.floor(p.posZ), 0x4DA3FF);
+        if (showCoords.on()) add((int) Math.floor(p.posX) + " " + (int) Math.floor(p.posY) + " " + (int) Math.floor(p.posZ), deco(0x4DA3FF));
         if (showBps.on()) {
             double dx = p.posX - lastX, dz = p.posZ - lastZ;
             if (sinceLast > 0f && sinceLast < 2f) bps = (float) Math.sqrt(dx * dx + dz * dz) / sinceLast;
-            add(String.format(Locale.ROOT, "%.1f b/s", bps), 0x2DD4FF);
+            add(String.format(Locale.ROOT, "%.1f b/s", bps), deco(0x2DD4FF));
         }
         lastX = p.posX;
         lastZ = p.posZ;
-        if (showTime.on()) add(clock.format(new Date()), 0xC77DFF);
+        if (showTime.on()) add(clock.format(new Date()), deco(0xC77DFF));
         if (!customText.is("Off")) add(customText.get(), 0xFFFFFF);
+    }
+
+    /** Decorative dot colours follow "One color for every module" (status colours like ping keep theirs). */
+    private static int deco(int own) {
+        int g = Setting.Col.globalColor;
+        return g >= 0 ? g : own;
     }
 
     private void add(String s, int col) {

@@ -106,4 +106,22 @@ public class SettingTest {
         n.setClamped(1.0); // already 1.0
         assertEquals(2, calls[0]);
     }
+
+    @Test
+    public void oneColorForEveryModule() {
+        Setting.Col main = new Setting.Col("Color", 0x112233);
+        Setting.Col second = new Setting.Col("Second color", 0x445566);
+        Setting.Col heal = new Setting.Col("Heal color", 0x3DDC84);
+        try {
+            Setting.Col.globalColor = 0x8B5CFF;
+            assertEquals(0x8B5CFF, main.rgb());
+            assertTrue(second.rgb() != 0x8B5CFF && second.rgb() != 0x445566); // a lighter shade of the global colour
+            assertEquals(0x3DDC84, heal.rgb()); // colours with a meaning keep theirs
+            assertEquals(0x112233, main.own()); // the picker still edits its own value
+            Setting.Col.globalColor = -1;
+            assertEquals(0x112233, main.rgb());
+        } finally {
+            Setting.Col.globalColor = -1;
+        }
+    }
 }

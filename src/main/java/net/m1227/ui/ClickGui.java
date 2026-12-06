@@ -445,9 +445,26 @@ public class ClickGui extends GuiScreen {
         }
         String sub = here.size() + (here.size() == 1 ? " module" : " modules");
         Gfx.text(sub, titleX, wy + 34, Gfx.alpha(DIM, o));
-        // "Menu style" shortcut (palette)
+        // 1.28.4: "Edit HUD" shortcut (opens the layout editor straight from the module menu)
         {
-            String t = "Menu style";
+            String t = "Edit HUD";
+            float bw = Gfx.textWidth(t, 0.85f) + 22, bx = wx + W - bw - 20, by = wy + 19;
+            boolean hov = in(lastMx, lastMy, bx, by, bw, 16);
+            Gfx.roundedRect(bx, by, bw, 16, 8, Gfx.alpha(hov ? ACCENT : Gfx.mix(ACCENT, 0xFF000000, 0.35f), o));
+            Gfx.roundedOutline(bx + 6, by + 4.5f, 8, 7, 1.5f, 0.8f, Gfx.alpha(WHITE, o));
+            Gfx.rect(bx + 8, by + 6.5f, 3, 1, Gfx.alpha(WHITE, o));
+            Gfx.textScaled(t, bx + 17, by + 5, 0.85f, Gfx.alpha(WHITE, o));
+            hits.add(new Hit(bx, by, bw, 16, false, new Click() {
+                @Override
+                public void on(float c, int b) {
+                    mc.displayGuiScreen(new net.m1227.hud.HudEditorScreen());
+                }
+            }, null));
+            wx -= bw + 6;
+        }
+        // "Style & color" shortcut (palette): menu style, accent and the one colour for every module
+        {
+            String t = "Style & color";
             float bw = Gfx.textWidth(t, 0.85f) + 26, bx = wx + W - bw - 20, by = wy + 19;
             boolean hov = in(lastMx, lastMy, bx, by, bw, 16);
             Gfx.roundedRect(bx, by, bw, 16, 8, Gfx.alpha(hov ? 0x33FFFFFF : 0x1CFFFFFF, o));
@@ -1044,10 +1061,10 @@ public class ClickGui extends GuiScreen {
     /** Colour row: swatch + hex; click to open a picker with a saturation/brightness square, hue bar and swatches. */
     private void drawColor(final Setting.Col c, final float x, final float y, final float w, float al) {
         Gfx.text(c.name, x, y + 4, Gfx.alpha(TEXT, al));
-        String hex = String.format("#%06X", c.rgb());
+        String hex = String.format("#%06X", c.own());
         float sw = 26, sx = x + w - sw;
         Gfx.textScaled(hex, sx - 8 - Gfx.textWidth(hex, 0.8f), y + 4.6f, 0.8f, Gfx.alpha(DIM, al));
-        Gfx.roundedRect(sx, y + 2, sw, 12, 6, Gfx.alpha(0xFF000000 | c.rgb(), al));
+        Gfx.roundedRect(sx, y + 2, sw, 12, 6, Gfx.alpha(0xFF000000 | c.own(), al));
         Gfx.roundedOutline(sx, y + 2, sw, 12, 6, 0.8f, Gfx.alpha(0x40FFFFFF, al));
         final boolean open = OPEN_COLORS.contains(c);
         hits.add(new Hit(x, y, w, 16, true, new Click() {
@@ -1066,7 +1083,7 @@ public class ClickGui extends GuiScreen {
         float kx = qx + c.sat * qw, ky = qy + (1f - c.bri) * qh;
         Gfx.circle(kx, ky, 4f, Gfx.alpha(0xFF000000, al * 0.6f));
         Gfx.circle(kx, ky, 3.2f, Gfx.alpha(WHITE, al));
-        Gfx.circle(kx, ky, 2.2f, Gfx.alpha(0xFF000000 | c.rgb(), al));
+        Gfx.circle(kx, ky, 2.2f, Gfx.alpha(0xFF000000 | c.own(), al));
         hits.add(new Hit(qx, qy, qw, qh, true, null, new Drag() {
             @Override
             public void to(float cx) {
@@ -1091,7 +1108,7 @@ public class ClickGui extends GuiScreen {
             final int rgb = SWATCHES[i];
             float cx0 = gx + (i % per) * (cell + 5), cy0 = qy + (i / per) * (cell + 5);
             Gfx.roundedRect(cx0, cy0, cell, cell, cell / 2f, Gfx.alpha(0xFF000000 | rgb, al));
-            if ((c.rgb() & 0xFFFFFF) == rgb) Gfx.roundedOutline(cx0 - 1.5f, cy0 - 1.5f, cell + 3, cell + 3, cell / 2f + 1.5f, 1f, Gfx.alpha(WHITE, al));
+            if ((c.own() & 0xFFFFFF) == rgb) Gfx.roundedOutline(cx0 - 1.5f, cy0 - 1.5f, cell + 3, cell + 3, cell / 2f + 1.5f, 1f, Gfx.alpha(WHITE, al));
             hits.add(new Hit(cx0, cy0, cell, cell, true, new Click() {
                 @Override
                 public void on(float mx, int bt) {

@@ -245,9 +245,9 @@ final class Rows {
         if (visible(h)) {
             float cy = base(c.name, null, h);
             float sx = x + w - 30;
-            Gfx.roundedRect(sx, cy - 7, 22, 14, 4, 0xFF000000 | c.rgb());
+            Gfx.roundedRect(sx, cy - 7, 22, 14, 4, 0xFF000000 | c.own());
             Gfx.roundedOutline(sx, cy - 7, 22, 14, 4, 0.6f, DS.LINE_STRONG);
-            String hex = String.format("#%06X", c.rgb());
+            String hex = String.format("#%06X", c.own());
             Ui.textRight(hex, sx - 6, cy - 3.6f, DS.T_SMALL, DS.MUTED);
             ui.click(x, y, w, h, () -> {
                 if (!OPEN_COLORS.remove(c)) OPEN_COLORS.add(c);

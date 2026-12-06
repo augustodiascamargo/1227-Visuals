@@ -38,6 +38,9 @@ public final class ClientModule extends Module {
     public final Setting.Num menuScale, animSpeed;
     /** 1.28: modules as a two-column grid of cards (default) or the older one-column list. */
     public final Setting.Mode moduleLayout;
+    /** 1.28.4: one colour for every module (effects, auras, cosmetics, accent). */
+    public final Setting.Bool oneColor;
+    public final Setting.Col allColor;
     public final Setting.Bool glass;
 
     public ClientModule() {
@@ -53,7 +56,9 @@ public final class ClientModule extends Module {
                 mc.displayGuiScreen(new net.minecraft.client.gui.GuiControls(mc.currentScreen, mc.gameSettings));
             }
         }));
-        accent = add(new Setting.Col("Accent color", 0x8B5CFF));
+        oneColor = add(new Setting.Bool("One color for every module", false));
+        allColor = add(new Setting.Col("Color for every module", 0x8B5CFF)).showIf(() -> oneColor.on());
+        accent = add(new Setting.Col("Accent color", 0x8B5CFF)).showIf(() -> !oneColor.on());
         accentMode = add(new Setting.Mode("Accent mode", "Static", "Static", "Two-tone", "Rainbow", "Pulse"));
         accent2 = add(new Setting.Col("Second accent", 0x38BDF8)).showIf(() -> accentMode.is("Two-tone"));
         accentSpeed = add(new Setting.Num("Accent animation speed", 1.0, 0.2, 3.0, 0.1, "x")).showIf(() -> !accentMode.is("Static"));
@@ -146,6 +151,16 @@ public final class ClientModule extends Module {
 
     public static boolean glass() {
         return INSTANCE == null || INSTANCE.glass.on();
+    }
+
+    /**
+     * Keeps Setting.Col.globalColor in step with the two options above (each tick, so it also holds
+     * right after the config is loaded, when change listeners do not run).
+     */
+    @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+    public void onTick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent e) {
+        if (e.phase != net.minecraftforge.fml.common.gameevent.TickEvent.Phase.START) return;
+        Setting.Col.globalColor = oneColor.on() ? allColor.rgb() : -1;
     }
 
     public static boolean gridLayout() {

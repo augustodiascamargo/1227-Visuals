@@ -221,16 +221,54 @@ public abstract class Setting<T> {
     public static final class Col extends Setting<Integer> {
         public float hue, sat, bri = 1f;
 
+        /**
+         * 1.28.4: Client > "One color for every module". -1 = off; otherwise every colour follows
+         * this one (see {@link #role}). Set once per tick by ClientModule.
+         */
+        public static volatile int globalColor = -1;
+
+        /** Colours that carry a meaning or are text/background: they keep their own value. */
+        private static final java.util.Set<String> KEEP = new java.util.HashSet<String>(java.util.Arrays.asList(
+                "Tint", "Text color", "Fog color", "Current word color", "Next line color", "In range", "Out of range",
+                "Close to range", "Better color", "Heal color", "Damage color", "Victory color", "Defeat color",
+                "Hilt color", "Entity color", "Color for every module"));
+        /** Second colours of a pair: a lighter shade of the global colour, so gradients keep depth. */
+        private static final java.util.Set<String> SECOND = new java.util.HashSet<String>(java.util.Arrays.asList(
+                "Color 2", "Second color", "Second accent", "Tip color", "Fade-to color", "Shader color 2", "Shader color 3",
+                "Landing color", "Critical color"));
+
+        /** 0 = follows the global colour, 1 = lighter shade of it, 2 = keeps its own. */
+        private final int role;
+
         public Col(String name, int rgb) {
             super(name, rgb & 0xFFFFFF);
             float[] hsb = java.awt.Color.RGBtoHSB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, null);
             hue = hsb[0];
             sat = hsb[1];
             bri = hsb[2];
+            role = KEEP.contains(name) ? 2 : SECOND.contains(name) ? 1 : 0;
         }
 
+        /** The colour to draw with (the global colour when "One color for every module" is on). */
         public int rgb() {
+            int g = globalColor;
+            if (g < 0 || role == 2) return value;
+            return role == 1 ? lighter(g) : g;
+        }
+
+        /** This setting's own colour, whatever the global colour (colour pickers show and edit this). */
+        public int own() {
             return value;
+        }
+
+        /** True when the global colour is drawn instead of this one. */
+        public boolean overridden() {
+            return globalColor >= 0 && role != 2;
+        }
+
+        static int lighter(int c) {
+            int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+            return ((r + (255 - r) * 2 / 5) << 16) | ((g + (255 - g) * 2 / 5) << 8) | (b + (255 - b) * 2 / 5);
         }
 
         public void setRgb(int rgb) {
