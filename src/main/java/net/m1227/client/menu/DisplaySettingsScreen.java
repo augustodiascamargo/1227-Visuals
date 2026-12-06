@@ -30,9 +30,9 @@ public final class DisplaySettingsScreen extends UiScreen {
 
     private DisplaySettingsScreen(net.minecraft.client.gui.GuiScreen parent) {
         super(parent);
-        DisplayMode m = Display.getDisplayMode();
-        customW = String.valueOf(m.getWidth());
-        customH = String.valueOf(m.getHeight());
+        int[] now = DisplayControl.current();
+        customW = String.valueOf(now[0]);
+        customH = String.valueOf(now[1]);
     }
 
     public static void open() {
@@ -83,7 +83,8 @@ public final class DisplaySettingsScreen extends UiScreen {
         Ui.textBold("Display", px, top, DS.T_TITLE, DS.TEXT);
         ui.iconButton("back", px + pw - 20, top, 20, Glyph.BACK, "Back", pending == null, this::back);
         DisplayMode cur = Display.getDisplayMode();
-        Ui.text("Now: " + (Display.isFullscreen() ? "fullscreen " : "window ") + cur.getWidth() + "x" + cur.getHeight()
+        int[] size = DisplayControl.current(); // the real size (getDisplayMode misses window resizes)
+        Ui.text("Now: " + (Display.isFullscreen() ? "fullscreen " : "window ") + size[0] + "x" + size[1]
                 + (Display.isFullscreen() ? " @ " + cur.getFrequency() + " Hz" : "") + "   ·   GUI scale is separate (Video Settings)",
                 px, top + 18, DS.T_SMALL, DS.MUTED);
         float cy = top + 32, ch = h - cy - 10;
@@ -104,7 +105,7 @@ public final class DisplaySettingsScreen extends UiScreen {
         float bw = (iw - 3 * 4) / 4f;
         for (int i = 0; i < ws.size(); i++) {
             final int[] s = ws.get(i);
-            boolean now = !Display.isFullscreen() && cur.getWidth() == s[0] && cur.getHeight() == s[1];
+            boolean now = !Display.isFullscreen() && size[0] == s[0] && size[1] == s[1];
             ui.button("w" + i, s[0] + " x " + s[1], x + (i % 4) * (bw + 4), y + (i / 4) * 20, bw, 16, now ? Ui.PRIMARY : Ui.SECONDARY, true, -1,
                     () -> window(s[0], s[1]));
         }

@@ -1,3 +1,4 @@
+Display no longer breaks the resolution; simpler pause menu like the original; client settings only in Options
 Directional motion blur (hand stays sharp), one-dock HUD editor, cleaner Module List and pause menu
 New Graphite look, module grid, Module List HUD, smooth HUD font; HUD stays glued to screen edges at any resolution
 Competitive Mode options apply live; music volume reacts at once; HUD styles, borders and corner radius

@@ -418,3 +418,45 @@ conferidos por leitura.
     radius e Border; salvar num slot, mudar o estilo, carregar o slot e conferir que o visual volta.
     Cinematic Mode: ligar o modo e alternar "Smooth camera".
     Reiniciar o jogo e conferir que módulos ligados mantêm as opções escolhidas (não os padrões).
+
+## v1.28.0 – v1.28.2
+
+Compilado aqui com Gradle 2.14.1 + Java 8; testes JUnit rodados aqui (todos passando). Os itens abaixo foram
+vistos num cliente de desenvolvimento do Forge rodando numa tela virtual com renderização por software (não
+no seu PC nem na sua placa de vídeo); por isso precisam de teste no seu jogo.
+
+### Para testar
+77. **Posições do HUD (1.28.0):** com Watermark, Info Bar e Module List ligados, mude a janela entre
+    1920x1080, 1280x720 e uma janela pequena e troque o GUI Scale: o que está encostado numa borda deve
+    continuar encostado e nada deve sair da tela. Abra o jogo com a config antiga: os elementos devem
+    continuar onde estavam.
+78. **Module List (1.28.0/1.28.1):** ligue e desligue efeitos: as linhas entram e saem deslizando, do maior
+    para o menor; Zoom/Emotes/1227 Link só aparecem com "Include utilities".
+79. **Watermark Split, Info Bar Segmented e fonte do HUD (1.28.0):** conferir de dia, à noite e numa caverna
+    (o contorno sutil deve manter as placas visíveis); trocar Opções > Interface > HUD font.
+80. **Menu de módulos (1.28.0):** grade de 2 colunas, ✓ nos ligados, estrela/engrenagem/tecla ao passar o
+    mouse, clique direito abre as opções; Client > Module layout = List volta ao formato antigo.
+81. **Telas em GUI Auto (1.28.0):** em 1920x1080 e 1280x720 com GUI Scale Auto, o menu principal deve mostrar
+    todos os botões e os ícones de baixo sem sobrepor o rodapé.
+82. **Motion Blur Directional (1.28.1):** gire rápido para os lados e para cima/baixo: o mundo borra na
+    direção do giro, a mão/espada e o HUD ficam nítidos, parado fica nítido; testar Quality Performance e
+    Ultra e conferir o FPS; testar Frame blend. Se a mão borrar junto, mande o `latest.log`.
+83. **Editor de HUD (1.28.1):** só um dock embaixo; abrir Elements/Layouts/Style/?, ligar um elemento,
+    Undo, Esc fecha o menu antes de fechar o editor; o dock some enquanto arrasta.
+84. **Jump Effect e círculos (1.28.0):** em 3ª pessoa, o efeito de pulo deve nascer no chão; com Target Aura
+    Magic Circle ou Rune Circle num alvo que pula, o círculo fica no chão.
+85. **Display (1.28.2, bug reportado):**
+    - Opções > General > Display > "Window size and fullscreen resolution": o "Now" deve mostrar o tamanho
+      real da janela, inclusive depois de você arrastar a borda da janela;
+    - escolha outro tamanho, deixe voltar sozinho (12 s) e depois aceite um: a imagem deve ocupar a janela
+      inteira, sem cortes nem deslocamento, e o HUD nos cantos;
+    - F11 com "Use the chosen fullscreen mode with F11" desligado (padrão agora): tela cheia normal e, ao sair,
+      a janela volta ao tamanho que tinha;
+    - se ligar a opção e escolher outro modo de tela cheia: F11 entra nele e sai voltando à janela.
+86. **Pausa (1.28.2):** Esc no jogo: mesmos botões do Minecraft na mesma ordem; testar Open to LAN,
+    Options, Mod Options, Save and Quit e "1227 Modules"; desligar Opções > Interface > "1227 pause menu"
+    deve mostrar o menu original.
+87. **Configurações só nas Opções (1.28.2):** o menu de módulos (Right Ctrl) não deve ter mais a categoria
+    Settings nem achar "Display" na busca; Display, Interface, Menu Style, Client, Presets, Performance e
+    Server Profiles continuam ajustáveis pelas Opções.
+

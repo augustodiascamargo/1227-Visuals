@@ -1,13 +1,15 @@
 # Matriz de regressão dos módulos (v1.27.0)
 
-Uma linha por registro em `ModuleManager.java` (103 registros, contados no código: 102 `register(new …)` e `PerformanceModule.INSTANCE`).
+Uma linha por registro em `ModuleManager.java` (104 registros desde a v1.28.0, contados no código: 103 `register(new …)` e `PerformanceModule.INSTANCE`).
 
 Colunas:
 - **Compila:** "estático" = passou só na checagem de compilação daqui, sem as classes do Minecraft. A compilação de verdade é a do GitHub Actions.
 - **Toggle / Config / Efeito:** só vira "ok" com evidência de teste dentro do Minecraft 1.8.9 (data, ambiente, log). "Toggle ligado" não significa efeito validado.
 - **Depende de:** precondições detectadas no código (heurística; conferir ao testar).
 
-Nenhuma linha foi marcada como validada por mim: eu não consigo abrir o jogo. As duas observações do teste ao vivo do dono estão na coluna Evidência.
+Nenhuma linha foi marcada como validada por mim. Desde a v1.28.0 dá para abrir um cliente de desenvolvimento numa tela virtual aqui, mas isso não substitui o teste no jogo do dono; a matriz só muda com a confirmação dele. As duas observações do teste ao vivo do dono estão na coluna Evidência.
+
+Nota v1.28.2: os módulos SETTINGS (45 Display e 98–103) saíram do menu de módulos e ficam só em Opções.
 
 | # | Módulo | Classe | Categoria | Padrão | Depende de | Compila | Toggle | Config | Efeito | Evidência |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -114,6 +116,7 @@ Nenhuma linha foi marcada como validada por mim: eu não consigo abrir o jogo. A
 | 101 | Presets | `PresetsModule` | SETTINGS | ligado | — | estático | não testado | não testado | não testado | — |
 | 102 | Server Profiles | `ServerProfilesModule` | SETTINGS | desligado | servidor | estático | não testado | não testado | não testado | — |
 | 103 | Performance | `PerformanceModule` | SETTINGS | ver código | — | estático | não testado | não testado | não testado | — |
+| 104 | Module List | `ModuleListHud` | HUD | desligado | — | compilado (Gradle, v1.28.0) | não testado | não testado | não testado | visto no cliente de desenvolvimento (tela virtual), não no jogo do dono |
 
 ## Como preencher
 1. Mundo singleplayer criativo, só o 1227 na pasta mods, GUI Scale Normal, 1920x1080.

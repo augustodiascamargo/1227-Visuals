@@ -1,4 +1,4 @@
-# 1227 — v1.27.4 (Minecraft 1.8.9 · Forge 11.15.1.2318 · Java 8)
+# 1227 — v1.28.2 (Minecraft 1.8.9 · Forge 11.15.1.2318 · Java 8)
 
 Mod client-side, quase todo visual. Não desenha através de paredes e não muda alcance, timing de
 ataque, hitbox ou pacotes do jogo. Três coisas vão além do visual e estão descritas em
@@ -21,7 +21,7 @@ Envie esta pasta para um repositório no GitHub. Aba **Actions** > "Build mod ja
 O `.jar` vai em `.minecraft/mods` com Forge 1.8.9.
 
 ## Abrir o menu
-- Tecla padrão: **Right Control** (configurável em Settings > Client > Menu key; Esc/Backspace = nenhuma).
+- Tecla padrão: **Right Control** (configurável em Opções > Interface > Menu key; Esc/Backspace = nenhuma).
 - **/1227** no chat sempre abre o menu, mesmo sem tecla. `/1227 hud` abre o editor de HUD;
   `/1227 export` copia a config para a área de transferência e `/1227 import` carrega de lá.
 - As teclas ficam na configuração do 1227 (não em Controles), e o menu avisa quando outra tecla do Minecraft,
@@ -44,15 +44,18 @@ O `.jar` vai em `.minecraft/mods` com Forge 1.8.9.
 | Animations | 1.7 Animations |
 | Gameplay | Toggle Sprint |
 | Hit Sounds | Hit Sounds (+ 5 pacotes com som de hit, crítico e kill) |
-| HUD | Dynamic Island, Hit Marker, Crosshair, Nametags, Chat, Watermark, Held Item, Info Bar (FPS/ping/CPS/velocidade), Keystrokes, Target HUD, Combo Counter, Armor, Potions, Coordinates, Movement Status |
-| Settings | Client (tecla, cor, escala, vidro, editor de HUD, copiar/colar config), Presets, Performance |
+| HUD | Dynamic Island, Hit Marker, Crosshair, Nametags, Chat, Watermark, Held Item, Info Bar (FPS/ping/CPS/velocidade), Keystrokes, Target HUD, Combo Counter, Armor, Potions, Coordinates, Movement Status, Module List |
+| Opções (não ficam no menu de módulos desde a v1.28.2) | Display, Interface, Menu Style, Client, Presets, Performance, Server Profiles: abra pelo botão Options / Opções |
 
 ## Editor de HUD
-Settings > Client > **Edit HUD layout** (ou `/1227 hud`). Arraste para mover (encaixa nas bordas, no centro e
-nos outros elementos), role a roda do mouse para mudar o tamanho, botão direito para voltar ao padrão. Os botões
-no topo ligam e desligam cada elemento. Posições são salvas como fração da tela.
+Opções > HUD > **Edit layout** (ou `/1227 hud`). Arraste para mover (encaixa nas bordas, no centro e nos outros
+elementos; segure Alt para soltar livre), puxe o canto ou role a roda do mouse para mudar o tamanho, botão direito
+volta ao padrão, botão do meio trava. Embaixo fica um único dock: **Elements** (ligar/desligar elementos),
+**Layouts** (prontos, 3 slots, copiar/colar, reset), **Style**, **Undo**, **?** (atalhos) e **Done**.
+Posições são salvas como fração do espaço livre: um elemento encostado numa borda continua encostado em
+qualquer resolução.
 
-Todo módulo tem "Reset to defaults" no fim das opções; Settings > Client tem o reset geral.
+Todo módulo tem "Reset to defaults" no fim das opções; Opções > Advanced tem o reset geral.
 
 ## Arquitetura
 ```
@@ -189,6 +192,80 @@ nada depende de Lunar ou de outro launcher.
 ### Licença dos modelos enviados
 O modelo do Tung Sahur (ZAHUR.fbx + textura) e a butterfly knife (.blend) foram enviados pelo usuário. Antes de
 publicar o 1227, confira a licença de cada um (por exemplo, se exigem crédito ao autor) e coloque o crédito aqui.
+
+## Mudanças na v1.28.2
+
+**Correções reportadas**
+- **Display bagunçava a resolução.** Causa encontrada e reproduzida no cliente de desenvolvimento:
+  - o redimensionamento interno do Minecraft era procurado como método *privado*, mas o Forge o deixa
+    público; nunca era achado e só dois números mudavam. O jogo continuava desenhando no tamanho antigo
+    (imagem cortada ou deslocada) e não se corrigia sozinho. Agora `Minecraft.resize` é chamado direto;
+  - o "tamanho atual" vinha do modo com que a janela foi criada, não do tamanho real depois de você
+    redimensionar; a tela mostrava o tamanho errado e o "Revert" voltava para um tamanho que você nunca
+    teve. Agora usa o tamanho real;
+  - ao sair da tela cheia, o módulo forçava o tamanho de janela salvo mesmo com as duas opções desligadas.
+    Agora o Minecraft devolve a janela que você tinha;
+  - **padrão alterado:** "Use the chosen fullscreen mode with F11" passou a vir **desligado** (antes ligado),
+    porque com ele o F11 troca a resolução do próprio monitor. Configs antigas voltam a desligado uma vez
+    (formato 6); quem quiser liga de novo em Opções > General > Display.
+- **Configurações fora do menu do mod.** Display, Interface, Menu Style, Client, Presets, Performance e Server
+  Profiles saíram do menu de módulos (Right Ctrl) e ficam só em **Opções**: a tela Display está em
+  Opções > General > Display, junto com Tela cheia; Server Profiles em Opções > Profiles. O botão
+  "Menu style" do menu de módulos abre Opções > Interface.
+- **Pausa simplificada.** O menu de pausa do 1227 agora tem os mesmos botões, na mesma ordem e no mesmo
+  lugar que o do Minecraft com Forge (Back to Game; Achievements | Statistics; Open to LAN;
+  Options | Mod Options; Save and Quit), só com o visual do 1227, mais um link discreto "1227 Modules".
+  Saíram os 12 atalhos e o botão "Classic pause menu" (o menu original continua em
+  Opções > Interface > "1227 pause menu" desligado). O HUD volta a aparecer atrás da pausa, como no jogo.
+- Opções não quebram mais quando o idioma salvo não existe (pacote de idioma removido): mostra o código.
+
+## Mudanças na v1.28.1
+
+- **Motion Blur "Directional" (novo, padrão):** blur de câmera por pixel num shader (GLSL 1.20). Cada ponto
+  borra na direção em que andou na tela enquanto a câmera girava, com tempo de exposição fixo: igual em
+  qualquer FPS, nítido com a câmera parada e sem rastros fantasmas. A mão e o item seguram nítidos (o
+  depth buffer, que nesse momento só tem a mão, vira máscara). Zoom blur opcional em movimento rápido.
+  Qualidade: 6/10/16/24 amostras. **Padrão alterado:** o modo antigo virou "Frame blend" (continua
+  disponível); o novo é o padrão porque não deixa cópias fantasmas. A escolha Dynamic/Constant antiga foi
+  levada para "Trigger" (config formato 5).
+- **Editor de HUD com um único dock** (Elements, Layouts, Style, Undo, ?, Done) no lugar de 3 barras com cerca
+  de 21 botões e 2 linhas de ajuda. Os menus abrem só quando clicados.
+- O HUD não é mais desenhado atrás das telas cheias do 1227 (configurações, morte), onde batia nos títulos.
+- Module List: utilitários (Zoom, Emotes, 1227 Link, Gameplay, PvP, Hit Sounds, Music) ficam de fora por
+  padrão ("Include utilities" os mostra).
+- Placas escuras do HUD com contorno sutil (legíveis à noite e em cavernas).
+- Menu principal: o personagem não cobre mais o rodapé.
+- Escala da GUI com cache (`Gfx.guiScale`) em vez de um `ScaledResolution` novo a cada recorte e painel.
+
+## Mudanças na v1.28.0
+
+**HUD**
+- Posição salva como fração do espaço livre: um elemento encostado numa borda continua encostado em qualquer
+  resolução, escala de GUI ou largura do conteúdo. Configs e layouts antigos são convertidos sozinhos
+  (formato 4), mantendo onde cada elemento estava.
+- **Module List** (novo elemento): os módulos ligados, encostados na borda, do maior para o menor, com barra
+  de acento e animação de entrada e saída.
+- Watermark estilo **Split** (`1227 │ 18:27`) e Info Bar **Segmented** (`215 fps │ 0 ms │ Singleplayer`).
+- HUD e Dynamic Island com a fonte suave do 1227 (Opções > Interface > HUD font volta para a do Minecraft).
+- **Padrões alterados (só instalações novas; quem já tem config mantém o seu):** fundo do HUD "Solid" 72%
+  (antes Liquid Glass 55%) porque o vidro claro ficava ilegível sobre neve e céu claro; Watermark sem FPS
+  (a Info Bar já mostra); Info Bar começa um pouco mais abaixo para não ficar sobre o Watermark.
+- Editor: alça de redimensionar no canto, Alt solta sem encaixe, "Reset all".
+
+**Menus**
+- Menu de módulos em grade de 2 colunas (nome com ✓ quando ligado, descrição e chave); Client > Module layout
+  volta para a lista.
+- **Padrão alterado:** estilo de menu **Graphite** (grafite escuro, legível sobre qualquer céu) para
+  instalações novas; quem já escolheu um estilo mantém.
+- Telas do 1227 cabem em GUI Auto de 1080p/720p (antes o menu principal e a pausa cortavam botões).
+- Barra lateral do menu não fica mais sob o rodapé.
+
+**Efeitos e desempenho**
+- Jump Effect nasce no chão onde o pulo começou (antes ~0,4 bloco acima).
+- Magic Circle e Rune Circle ficam no chão quando o alvo pula.
+- Menos alocação por frame: fonte suave sem criar texto por chamada, Motion Blur e Silhouette sem buffers
+  novos por frame, Watermark formata o relógio uma vez por minuto.
+- Build: testes compilam como UTF-8 em qualquer máquina.
 
 ## Mudanças na v1.27.4
 

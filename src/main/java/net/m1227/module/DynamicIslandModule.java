@@ -163,7 +163,7 @@ public final class DynamicIslandModule extends Module {
         if (CinematicModule.hideNotifications()) return;
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.thePlayer == null || mc.gameSettings.showDebugInfo) return;
-        if (mc.currentScreen instanceof net.m1227.client.ui.UiScreen) return; // see HudModule.onOverlay
+        if (mc.currentScreen instanceof net.m1227.client.ui.UiScreen && !(mc.currentScreen instanceof net.m1227.client.menu.PauseScreen)) return; // see HudModule.onOverlay
 
         long nanos = System.nanoTime();
         float dt = lastNanos == 0L ? 0.016f : Math.min(0.1f, (nanos - lastNanos) / 1.0E9f);

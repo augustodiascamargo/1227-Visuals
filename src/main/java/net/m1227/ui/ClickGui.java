@@ -348,6 +348,9 @@ public class ClickGui extends GuiScreen {
         String lastGroup = "";
         for (int i = 0; i < cats.length; i++) {
             final Category c = cats[i];
+            // 1.28.2: client configuration (Display, Interface, Menu Style, Performance...) lives only
+            // in Options, not in the module menu
+            if (!inModuleMenu(c)) continue;
             if (!c.group.equals(lastGroup)) {
                 lastGroup = c.group;
                 Gfx.weight(TtfFont.MEDIUM);
@@ -453,12 +456,8 @@ public class ClickGui extends GuiScreen {
             hits.add(new Hit(bx, by, bw, 16, false, new Click() {
                 @Override
                 public void on(float c, int b) {
-                    category = Category.SETTINGS;
-                    favView = false;
-                    search = "";
-                    scroll = 0f;
-                    scrollTarget = 0f;
-                    if (net.m1227.module.MenuStyleModule.INSTANCE != null) openSettings(net.m1227.module.MenuStyleModule.INSTANCE);
+                    // menu style is a client option: open it where every option lives (Options > Interface)
+                    mc.displayGuiScreen(new net.m1227.client.settings.SettingsScreen(ClickGui.this, "Interface"));
                 }
             }, null));
             wx -= bw + 6; // the "active" pill sits to its left
@@ -864,13 +863,22 @@ public class ClickGui extends GuiScreen {
     private static List<Module> favorites() {
         List<Module> out = new ArrayList<Module>();
         for (Module m : ModuleManager.all()) {
-            if (m.favorite) out.add(m);
+            if (m.favorite && inModuleMenu(m.category)) out.add(m);
         }
         return out;
     }
 
+    /** The module menu shows modules; client configuration is only in Options (1.28.2). */
+    static boolean inModuleMenu(Category c) {
+        return c != Category.SETTINGS;
+    }
+
     private List<Module> currentModules() {
-        if (!search.trim().isEmpty()) return ModuleManager.search(search);
+        if (!search.trim().isEmpty()) {
+            List<Module> found = new ArrayList<Module>();
+            for (Module m : ModuleManager.search(search)) if (inModuleMenu(m.category)) found.add(m);
+            return found;
+        }
         return favView ? favorites() : ModuleManager.inCategory(category);
     }
 

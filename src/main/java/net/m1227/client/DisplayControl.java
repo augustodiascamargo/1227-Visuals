@@ -1,6 +1,5 @@
 package net.m1227.client;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -24,7 +23,6 @@ public final class DisplayControl {
     private DisplayControl() {}
 
     public static final int MIN_W = 640, MIN_H = 480;
-    private static Method resize;
 
     /** What the display was before a change. */
     public static final class Snapshot {
@@ -41,37 +39,33 @@ public final class DisplayControl {
 
     public static Snapshot snapshot() {
         DisplayMode m = Display.getDisplayMode();
-        return new Snapshot(Display.isFullscreen(), m.getWidth(), m.getHeight(), m.getFrequency());
+        int[] s = current();
+        return new Snapshot(Display.isFullscreen(), s[0], s[1], m.getFrequency());
     }
 
-    /** Minecraft's private resize(int, int): the only private void method taking two ints. */
-    private static void mcResize(int w, int h) {
+    /**
+     * The real size of the game right now. 1.28.2: Display.getDisplayMode() keeps the size the
+     * window was created with and does not follow when the player resizes the window, so the
+     * Display screen showed the wrong "Now" size and Revert went back to a size the player never had.
+     */
+    public static int[] current() {
         Minecraft mc = Minecraft.getMinecraft();
-        try {
-            if (resize == null) {
-                for (Method m : Minecraft.class.getDeclaredMethods()) {
-                    Class<?>[] p = m.getParameterTypes();
-                    if (m.getReturnType() == void.class && p.length == 2 && p[0] == int.class && p[1] == int.class
-                            && java.lang.reflect.Modifier.isPrivate(m.getModifiers())) {
-                        if (resize != null) {
-                            resize = null; // not unique: do not guess
-                            break;
-                        }
-                        resize = m;
-                    }
-                }
-                if (resize != null) resize.setAccessible(true);
-            }
-            if (resize != null) {
-                resize.invoke(mc, w, h);
-                return;
-            }
-        } catch (Throwable t) {
-            Mod1227.LOGGER.warn("1227 display: Minecraft's resize could not be called", t);
+        if (Display.isFullscreen()) {
+            DisplayMode m = Display.getDisplayMode();
+            return new int[]{m.getWidth(), m.getHeight()};
         }
-        // fallback: Minecraft notices the new window size by itself on the next frame
-        mc.displayWidth = Math.max(1, w);
-        mc.displayHeight = Math.max(1, h);
+        return new int[]{mc.displayWidth, mc.displayHeight};
+    }
+
+    /**
+     * Minecraft's own resize (framebuffer, screen layout, shaders). 1.28.2: Forge makes
+     * Minecraft.resize(int, int) public, so it is called directly. Before, it was looked up by
+     * reflection as a *private* method, never found, and only displayWidth/displayHeight were
+     * changed: the frame was still drawn at the old size (cut off or offset) and, because those
+     * numbers already matched the window, Minecraft never fixed it by itself.
+     */
+    private static void mcResize(int w, int h) {
+        Minecraft.getMinecraft().resize(Math.max(1, w), Math.max(1, h));
     }
 
     public static DisplayMode desktop() {

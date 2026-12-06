@@ -33,9 +33,10 @@ public final class ConfigManager {
     /**
      * Current file format. 1 = up to 1.19, 2 = 1.20 (adds "client" and migrations), 3 = 1.20.2,
      * 4 = 1.28 (HUD positions are fractions of the free space, see HudModule#anchor),
-     * 5 = 1.28.1 (Motion Blur: the old Dynamic/Constant "Mode" is now "Trigger").
+     * 5 = 1.28.1 (Motion Blur: the old Dynamic/Constant "Mode" is now "Trigger"),
+     * 6 = 1.28.2 (Display: "Use the chosen fullscreen mode with F11" back off, see migrate).
      */
-    public static final int FORMAT = 5;
+    public static final int FORMAT = 6;
     private static int failures;
 
     private ConfigManager() {}
@@ -252,6 +253,15 @@ public final class ConfigManager {
                 if (old.equals("Dynamic") || old.equals("Constant")) {
                     renameSetting(mods, "Motion Blur", "Mode", "Trigger");
                 }
+            }
+        }
+        if (v < 6 && mods != null && mods.has("Display") && mods.get("Display").isJsonObject()) {
+            // 1.28.2: this option was on by default and made F11 change the monitor's own resolution
+            // (reported as "Display is breaking resolutions"); it goes back off once, and players
+            // who want it turn it on again in Options > General > Display
+            JsonObject d = mods.getAsJsonObject("Display");
+            if (d.has("settings") && d.get("settings").isJsonObject()) {
+                d.getAsJsonObject("settings").addProperty("Use the chosen fullscreen mode with F11", false);
             }
         }
         root.addProperty("version", FORMAT);

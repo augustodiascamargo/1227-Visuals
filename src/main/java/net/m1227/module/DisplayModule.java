@@ -11,10 +11,11 @@ import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.DisplayMode;
 
 /**
- * Display: window size and fullscreen resolution from inside 1227 (Display settings screen).
- * Only confirmed choices are saved. With "Use with F11", Minecraft's own fullscreen key switches
- * to the chosen fullscreen mode instead of the desktop one; leaving fullscreen goes back to the
- * saved window size. The GUI scale is a separate Minecraft setting and is never changed here.
+ * Display: window size and fullscreen resolution from inside 1227 (Options > General > Display).
+ * Only confirmed choices are saved. With "Use with F11" (off by default since 1.28.2), Minecraft's
+ * own fullscreen key switches to the chosen fullscreen mode instead of the desktop one. Leaving
+ * fullscreen is left to Minecraft, which restores the window it had. The GUI scale is a separate
+ * Minecraft setting and is never changed here.
  */
 public final class DisplayModule extends Module {
     public static DisplayModule INSTANCE;
@@ -24,13 +25,14 @@ public final class DisplayModule extends Module {
     private boolean startDone, wasFullscreen;
 
     public DisplayModule() {
-        super("Display", "Window size and fullscreen resolution, with a safe confirm.", Category.SETTINGS, true);
+        super("Display", "Window size and fullscreen resolution, with a safe confirm (Options > General).", Category.SETTINGS, true);
         INSTANCE = this;
         windowW = add(new Setting.Num("Window width", 0, 0, 7680, 1, " px")).showIf(() -> false);
         windowH = add(new Setting.Num("Window height", 0, 0, 4320, 1, " px")).showIf(() -> false);
         fullscreenMode = add(new Setting.Text("Fullscreen mode", "", 24, "desktop")).showIf(() -> false);
         applyAtStart = add(new Setting.Bool("Use the saved window size at start-up", false));
-        useWithF11 = add(new Setting.Bool("Use the chosen fullscreen mode with F11", true));
+        // 1.28.2: off by default; on, F11 changes the monitor's own resolution, which surprised players
+        useWithF11 = add(new Setting.Bool("Use the chosen fullscreen mode with F11", false));
         add(new Setting.Action("Open display settings", () -> net.m1227.client.menu.DisplaySettingsScreen.open()));
     }
 
@@ -63,10 +65,9 @@ public final class DisplayModule extends Module {
             if (fs && useWithF11.on()) {
                 DisplayMode m = chosenFullscreen();
                 if (m != null && !DisplayControl.sameMode(m, Display.getDisplayMode())) DisplayControl.setFullscreen(m);
-            } else if (!fs && windowW.i() >= DisplayControl.MIN_W && windowH.i() >= DisplayControl.MIN_H
-                    && (mc.displayWidth != windowW.i() || mc.displayHeight != windowH.i())) {
-                DisplayControl.setWindow(windowW.i(), windowH.i());
             }
+            // 1.28.2: leaving fullscreen no longer forces the saved window size (it did even with both
+            // options off); Minecraft puts back the window it had before fullscreen
         }
     }
 }

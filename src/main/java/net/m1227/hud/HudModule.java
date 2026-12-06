@@ -137,7 +137,7 @@ public abstract class HudModule extends Module {
         if (mc.gameSettings.showDebugInfo || mc.currentScreen instanceof HudEditorScreen) return;
         // 1.28.1: full 1227 screens (pause, settings, death...) have their own layout; the HUD under
         // them only collided with their titles and cards
-        if (mc.currentScreen instanceof net.m1227.client.ui.UiScreen) return;
+        if (mc.currentScreen instanceof net.m1227.client.ui.UiScreen && !(mc.currentScreen instanceof net.m1227.client.menu.PauseScreen)) return;
         if (net.m1227.module.CinematicModule.hidesHud(this)) return;
         scaleFactor = e.resolution.getScaleFactor();
         long t0 = System.nanoTime();

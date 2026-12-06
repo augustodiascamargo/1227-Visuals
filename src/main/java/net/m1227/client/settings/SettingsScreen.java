@@ -49,7 +49,7 @@ public final class SettingsScreen extends UiScreen {
     private static final int[] GLYPHS = {Glyph.SLIDERS, Glyph.PALETTE, Glyph.HUD, Glyph.EYE, Glyph.CROWN, Glyph.SWORD,
             Glyph.MOVE, Glyph.SOUND, Glyph.BOLT, Glyph.KEY, Glyph.WORLD, Glyph.PERSON, Glyph.CODE};
     private static final String[] DESC = {
-            "Language, field of view, skin layers and resource packs",
+            "Language, display (window and fullscreen), field of view, skin layers and resource packs",
             "Menus, chat, GUI scale, accent colour and menu style",
             "On-screen elements and the HUD layout editor",
             "Minecraft graphics and 1227 auras, trails and weapon effects",
@@ -273,13 +273,21 @@ public final class SettingsScreen extends UiScreen {
         switch (page) {
             case "General":
                 r.section("Game");
-                r.button("Language", I18n.format("options.language") + ": " + mc.getLanguageManager().getCurrentLanguage().toString(), "Change",
+                // the saved language can be missing (a removed language pack): show its code instead of crashing
+                net.minecraft.client.resources.Language lang = mc.getLanguageManager().getCurrentLanguage();
+                r.button("Language", I18n.format("options.language") + ": " + (lang != null ? lang.toString() : gs.language), "Change",
                         Ui.SECONDARY, () -> mc.displayGuiScreen(new GuiLanguage(this, gs, mc.getLanguageManager())));
                 vanilla(r, GameSettings.Options.FOV, null);
                 r.button("Resource packs", "Packs with icons, checks, order, import and backup", "Open", Ui.PRIMARY,
                         () -> mc.displayGuiScreen(new net.m1227.client.menu.ResourcePackScreen(this)));
                 r.button("Classic resource pack screen", "Minecraft's own screen", "Open", Ui.SECONDARY, () -> mc.displayGuiScreen(new GuiScreenResourcePacks(this)));
                 r.button("Mods", "Mods installed with Forge", "Open", Ui.SECONDARY, () -> mc.displayGuiScreen(new net.minecraftforge.fml.client.GuiModList(this)));
+                // 1.28.2: display options live here only (they left the module menu)
+                r.section("Display");
+                vanilla(r, GameSettings.Options.USE_FULLSCREEN, null);
+                r.button("Window size and fullscreen resolution", "Pick a size; every change asks to keep it, or goes back in 12 s",
+                        "Open", Ui.SECONDARY, () -> net.m1227.client.menu.DisplaySettingsScreen.open());
+                if (net.m1227.module.DisplayModule.INSTANCE != null) moduleSettings(r, net.m1227.module.DisplayModule.INSTANCE, false);
                 r.section("Skin layers");
                 for (final EnumPlayerModelParts part : EnumPlayerModelParts.values()) {
                     r.toggle(pretty(part.name()), null, gs.getModelParts().contains(part), () -> gs.switchModelPartEnabled(part));
@@ -426,7 +434,6 @@ public final class SettingsScreen extends UiScreen {
         vanilla(r, GameSettings.Options.ENABLE_VSYNC, null);
         vanilla(r, GameSettings.Options.USE_VBO, null);
         vanilla(r, GameSettings.Options.MIPMAP_LEVELS, "Applied when you release the slider");
-        vanilla(r, GameSettings.Options.USE_FULLSCREEN, null);
         r.section("Memory");
         Runtime rt = Runtime.getRuntime();
         long used = (rt.totalMemory() - rt.freeMemory()) >> 20, max = rt.maxMemory() >> 20;
@@ -460,6 +467,7 @@ public final class SettingsScreen extends UiScreen {
         r.button("Save current setup", "Saves every 1227 module and setting as this profile", "Save", Ui.PRIMARY, () -> {
             if (Profiles.save(profileName)) profileName = "";
         });
+        for (Module m : ModuleManager.all()) if (m.name.equals("Server Profiles")) r.module(m, () -> open(m));
         List<File> list = Profiles.list();
         r.section("Your profiles (" + list.size() + ")");
         if (list.isEmpty()) r.note("No profiles yet.");

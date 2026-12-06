@@ -45,4 +45,14 @@ public class ConfigMigrationTest {
         assertEquals("Constant", s.get("Trigger").getAsString());
         assertFalse(s.has("Mode")); // so the new Mode starts at its default (Directional)
     }
+
+    @Test
+    public void displayF11ModeGoesBackOff() {
+        JsonObject root = parse("{\"version\":5,\"modules\":{\"Display\":{\"settings\":{\"Use the chosen fullscreen mode with F11\":true,"
+                + "\"Use the saved window size at start-up\":true}}}}");
+        ConfigManager.migrate(root);
+        JsonObject s = root.getAsJsonObject("modules").getAsJsonObject("Display").getAsJsonObject("settings");
+        assertFalse(s.get("Use the chosen fullscreen mode with F11").getAsBoolean());
+        assertTrue(s.get("Use the saved window size at start-up").getAsBoolean()); // a choice the player made stays
+    }
 }
