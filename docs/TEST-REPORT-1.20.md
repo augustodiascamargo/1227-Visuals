@@ -489,3 +489,15 @@ switches, Module List, HUD, editor) e o botão Edit HUD.
     ping continuam verde/vermelho; desligar devolve as cores de antes.
 95. **Edit HUD no menu:** Right Ctrl > botão "Edit HUD" no topo abre o editor; Done volta ao jogo.
 
+## v1.28.5
+
+Compilado e testado automaticamente aqui; visto no cliente de desenvolvimento: Options (menu principal e no
+mundo), destaque ao passar o mouse, Video Settings (lista, sliders, Window Size), e a hotbar normal depois de
+abrir e fechar as Opções duas vezes.
+
+96. **Visual das Opções:** abrir Options pelo menu principal e pela pausa; passar por Video Settings, Controls,
+    Music & Sounds, Chat Settings, Skin Customization e Language: botões escuros, borda roxa ao passar o
+    mouse, sliders funcionando. Ao sair, a hotbar e os botões do jogo voltam ao normal. Com um resource pack
+    que muda a hotbar, ela continua a do pack. Desligar Interface > "1227 look for Minecraft's options" volta
+    ao visual cinza.
+

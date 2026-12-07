@@ -1,3 +1,4 @@
+1227 look for Minecraft's own Options screens
 One color for every module; Edit HUD button in the module menu
 Kill effects work on minigame servers; Options like Minecraft with a 1227 Settings button; smooth sky without bands
 Display no longer breaks the resolution; simpler pause menu like the original; client settings only in Options

@@ -14,6 +14,8 @@ import net.m1227.core.Setting;
  */
 public final class InterfaceModule extends Module {
     public static InterfaceModule INSTANCE;
+    /** 1.28.5: 1227 look (buttons, background) on Minecraft's own Options screens. */
+    public final Setting.Bool vanillaLook;
     public final Setting.Bool mainMenu, pauseMenu, servers, worlds, character, walkIn, options, death, disconnect, restyle, parallax, changelog, pauseBlur;
     public final Setting.Mode background, layout, intro, introWhen, hudFont;
     public final Setting.Text image, title;
@@ -34,6 +36,7 @@ public final class InterfaceModule extends Module {
         death = add(new Setting.Bool("1227 death screen", true));
         disconnect = add(new Setting.Bool("1227 disconnect screen", true));
         restyle = add(new Setting.Bool("Restyle connecting, loading and confirmation screens", true));
+        vanillaLook = add(new Setting.Bool("1227 look for Minecraft's options", true));
         layout = add(new Setting.Mode("Main menu layout", "Left", "Left", "Center"));
         character = add(new Setting.Bool("Your character on the main menu", true));
         walkIn = add(new Setting.Bool("Character walks in", true)).showIf(() -> character.on());

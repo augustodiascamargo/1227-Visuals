@@ -28,7 +28,7 @@ import org.apache.logging.log4j.Logger;
 public class Mod1227 {
     public static final String MODID = "m1227";
     public static final String NAME = "1227";
-    public static final String VERSION = "1.28.4";
+    public static final String VERSION = "1.28.5";
     public static final Logger LOGGER = LogManager.getLogger(NAME);
 
     /** Forge's config folder (set in preInit, before modules are created). */
@@ -70,6 +70,7 @@ public class Mod1227 {
         MinecraftForge.EVENT_BUS.register(net.m1227.vfx.BlockWave.INSTANCE);
         // client systems: menus, server history, performance, benchmark
         MinecraftForge.EVENT_BUS.register(net.m1227.client.menu.MenuSystem.INSTANCE);
+        MinecraftForge.EVENT_BUS.register(net.m1227.client.menu.VanillaSkin.INSTANCE);
         MinecraftForge.EVENT_BUS.register(net.m1227.client.menu.ServerStore.INSTANCE);
         MinecraftForge.EVENT_BUS.register(net.m1227.client.perf.PerfSystem.INSTANCE);
         MinecraftForge.EVENT_BUS.register(net.m1227.client.perf.Benchmark.INSTANCE);

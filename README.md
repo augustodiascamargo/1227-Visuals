@@ -1,4 +1,4 @@
-# 1227 — v1.28.4 (Minecraft 1.8.9 · Forge 11.15.1.2318 · Java 8)
+# 1227 — v1.28.5 (Minecraft 1.8.9 · Forge 11.15.1.2318 · Java 8)
 
 Mod client-side, quase todo visual. Não desenha através de paredes e não muda alcance, timing de
 ataque, hitbox ou pacotes do jogo. Três coisas vão além do visual e estão descritas em
@@ -192,6 +192,17 @@ nada depende de Lunar ou de outro launcher.
 ### Licença dos modelos enviados
 O modelo do Tung Sahur (ZAHUR.fbx + textura) e a butterfly knife (.blend) foram enviados pelo usuário. Antes de
 publicar o 1227, confira a licença de cada um (por exemplo, se exigem crédito ao autor) e coloque o crédito aqui.
+
+## Mudanças na v1.28.5
+
+- **Visual do 1227 nas telas de Opções do Minecraft** (pedido, como no Lunar): Options, Video Settings,
+  Controls, Music & Sounds, Chat, Skin Customization, Language, Snooper e as telas de configuração de mods
+  do Forge mantêm o layout, os botões e a lógica do Minecraft, mas ganham botões escuros arredondados com
+  borda sutil, destaque na cor de acento ao passar o mouse, texto branco (em vez de amarelo) e fundo
+  grafite no lugar da terra. Enquanto uma dessas telas está aberta, o 1227 mostra as suas próprias
+  texturas de botão e de fundo; a hotbar é copiada da textura em uso (inclusive de resource packs) e as
+  texturas originais voltam intactas ao sair. Interface > "1227 look for Minecraft's options" desliga.
+  A tela de Resource Packs fica com o visual original (trocar de pack recarrega as texturas).
 
 ## Mudanças na v1.28.4
 
