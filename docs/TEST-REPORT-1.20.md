@@ -510,3 +510,14 @@ Minecraft com "1227 Settings...", o botão abre as páginas do 1227 e o Esc volt
     Statistics, Open to LAN, Options, Mod Options, Save and Quit / Disconnect) e "1227 Settings..." embaixo;
     o botão abre as páginas do 1227 e Done/Esc volta para a pausa. Options abre as opções do Minecraft.
 
+## v1.28.7
+
+Compilado e testado automaticamente aqui; medido no cliente de desenvolvimento com o benchmark do 1227
+(tabela no README).
+
+98. **Desempenho:** no mesmo lugar, rodar Performance > Benchmark 30 s com a versão anterior e com esta e
+    comparar média e 1% low; jogar uma partida e conferir se as travadas diminuíram. Em PC fraco, testar
+    Performance > Quality Low (vidro vira placa fosca).
+99. **Visual:** a Dynamic Island e o HUD com fundo sólido; quem quiser vidro escolhe Liquid Glass/Glass no
+    elemento (o desfoque é mais leve que antes em High).
+

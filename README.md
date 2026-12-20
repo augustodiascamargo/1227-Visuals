@@ -1,4 +1,4 @@
-# 1227 — v1.28.6 (Minecraft 1.8.9 · Forge 11.15.1.2318 · Java 8)
+# 1227 — v1.28.7 (Minecraft 1.8.9 · Forge 11.15.1.2318 · Java 8)
 
 Mod client-side, quase todo visual. Não desenha através de paredes e não muda alcance, timing de
 ataque, hitbox ou pacotes do jogo. Três coisas vão além do visual e estão descritas em
@@ -192,6 +192,29 @@ nada depende de Lunar ou de outro launcher.
 ### Licença dos modelos enviados
 O modelo do Tung Sahur (ZAHUR.fbx + textura) e a butterfly knife (.blend) foram enviados pelo usuário. Antes de
 publicar o 1227, confira a licença de cada um (por exemplo, se exigem crédito ao autor) e coloque o crédito aqui.
+
+## Mudanças na v1.28.7
+
+**Desempenho (reportado: perda de FPS e travadas em alguns computadores).** Medido antes de mexer:
+amostragem da thread do jogo e o benchmark do 1227 (30 s, mesmo lugar), num cliente de desenvolvimento
+com renderização por software; os números absolutos são baixos por isso, o que vale é a diferença.
+
+| Teste | Média | 1% low | Pior frame |
+|---|---|---|---|
+| Antes | 22,1 FPS | 14,2 FPS | 81 ms |
+| Vidro otimizado | 23,0 FPS | 15,5 FPS | 68 ms |
+| Dynamic Island sem vidro | 25,7 FPS | 18,2 FPS | 77 ms |
+
+- O fundo de vidro (Dynamic Island e HUD) era a parte mais cara do 1227: copia a tela atrás do painel e a
+  redesenha várias vezes a cada frame. Agora o desfoque segue Performance > Quality (Low: placa fosca, sem
+  copiar a tela; Medium: 7 amostras; High: 13; Ultra: 28, como antes), cai um nível quando a Dynamic
+  Quality está reduzindo efeitos, e não consulta mais o estado da GPU a cada painel.
+- **Padrões alterados (motivo: desempenho):** Dynamic Island com fundo Solid; configs antigas com fundo de
+  vidro na Island ou nos elementos do HUD (o padrão antes da 1.28.0) passam a Solid uma vez (formato 9).
+  O vidro continua disponível em cada elemento. Motion Blur Directional vem com qualidade Balanced (10
+  amostras) em vez de Quality (16).
+- Verificado e descartado como causa: gravações do config em disco (nenhuma em 60 s parado) e o coletor de
+  lixo do Java (coletas de ~6 ms, nenhuma completa durante o jogo).
 
 ## Mudanças na v1.28.6
 

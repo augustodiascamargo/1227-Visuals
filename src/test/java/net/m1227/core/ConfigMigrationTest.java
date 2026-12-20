@@ -73,4 +73,20 @@ public class ConfigMigrationTest {
         assertFalse(s.get("1227 pause menu").getAsBoolean());
         assertTrue(s.get("1227 main menu").getAsBoolean());
     }
+
+    @Test
+    public void glassBackgroundsBecomeSolid() {
+        JsonObject root = parse("{\"version\":8,\"modules\":{"
+                + "\"Dynamic Island\":{\"settings\":{\"Background style\":\"Liquid Glass\"}},"
+                + "\"Watermark\":{\"settings\":{\"x\":0.01,\"y\":0.01,\"Background\":\"Liquid Glass\",\"Background opacity\":0.55}},"
+                + "\"Info Bar\":{\"settings\":{\"x\":0.01,\"y\":0.08,\"Background\":\"Neon\",\"Background opacity\":0.4}}}}");
+        ConfigManager.migrate(root);
+        JsonObject mods = root.getAsJsonObject("modules");
+        assertEquals("Solid", mods.getAsJsonObject("Dynamic Island").getAsJsonObject("settings").get("Background style").getAsString());
+        JsonObject wm = mods.getAsJsonObject("Watermark").getAsJsonObject("settings");
+        assertEquals("Solid", wm.get("Background").getAsString());
+        assertEquals(0.72, wm.get("Background opacity").getAsDouble(), 1e-9);
+        // a non-glass look the player chose stays as it is
+        assertEquals("Neon", mods.getAsJsonObject("Info Bar").getAsJsonObject("settings").get("Background").getAsString());
+    }
 }

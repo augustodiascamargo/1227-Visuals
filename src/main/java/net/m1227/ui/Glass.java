@@ -14,8 +14,40 @@ import org.lwjgl.opengl.GL11;
  */
 public final class Glass {
     private static int tex = -1, texW, texH;
-    /** Blur taps: centre + three rings (6, 9 and 12 taps), radius 1 = full blur width. */
+    /** Blur taps: centre + three rings (6, 9 and 12 taps), radius 1 = full blur width (Ultra). */
     private static final float[] TAP = new float[56];
+    /** 1.28.7: lighter tap sets for High (centre + 6 + 6) and Medium (centre + 6). */
+    private static final float[] TAP13 = rings(new int[]{6, 6}, new float[]{0.5f, 1f});
+    private static final float[] TAP7 = rings(new int[]{6}, new float[]{0.75f});
+
+    private static float[] rings(int[] n, float[] rr) {
+        int total = 1;
+        for (int c : n) total += c;
+        float[] t = new float[total * 2];
+        int i = 2;
+        for (int ring = 0; ring < n.length; ring++) {
+            for (int k = 0; k < n[ring]; k++) {
+                double a = k * Math.PI * 2 / n[ring] + ring * 0.5;
+                t[i++] = (float) Math.cos(a) * rr[ring];
+                t[i++] = (float) Math.sin(a) * rr[ring];
+            }
+        }
+        return t;
+    }
+
+    /**
+     * Taps for the current quality (Performance > Quality), one level lower while Dynamic Quality
+     * is cutting effects because frames are slow. null = no blur at all (Low): a frosted plate
+     * without copying the screen. 1.28.7: the blur used 28 full redraws of every glass panel on
+     * every frame whatever the quality, and measurably cost the most of all 1227 drawing.
+     */
+    private static float[] taps() {
+        net.m1227.module.PerformanceModule p = net.m1227.module.PerformanceModule.INSTANCE;
+        String q = p == null ? "High" : p.quality.get();
+        int level = q.equals("Low") ? 0 : q.equals("Medium") ? 1 : q.equals("Ultra") ? 3 : 2;
+        if (net.m1227.client.perf.DynamicQuality.factor() < 0.75f) level--;
+        return level <= 0 ? null : level == 1 ? TAP7 : level == 2 ? TAP13 : TAP;
+    }
 
     static {
         int i = 0;
@@ -70,6 +102,15 @@ public final class Glass {
         }
         pw = Math.min(pw, mc.displayWidth - px0);
         ph = Math.min(ph, mc.displayHeight - py0);
+        float[] tapSet = taps();
+        if (tapSet == null) {
+            // Low quality: no screen copy and no blur, a denser frosted plate with the same rim
+            Gfx.roundedRect(x, y, w, h, r, Gfx.alpha(tint, Math.min(0.92f, Math.max(0.55f, tintAlpha + 0.4f))));
+            Gfx.gradient(x + r * 0.6f, y + 0.5f, w - r * 1.2f, Math.min(h * 0.5f, 14f), 0x10FFFFFF, 0x00FFFFFF);
+            if (lens > 0f) Gfx.roundedOutlineGradient(x, y, w, h, r, 1f, 0x55FFFFFF, 0x12FFFFFF);
+            lensAmt = 0f;
+            return;
+        }
         if (pw <= 4 || ph <= 4) {
             Gfx.roundedRect(x, y, w, h, r, Gfx.alpha(tint, Math.max(0.6f, tintAlpha)));
             return;
@@ -83,10 +124,11 @@ public final class Glass {
         GlStateManager.disableAlpha();
         GlStateManager.disableCull(); // the fans wind clockwise; culling would drop the whole panel
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1, 0);
-        int taps = TAP.length / 2;
+        int taps = tapSet.length / 2;
         for (int i = 0; i < taps; i++) {
+            // running average: tap i is blended with weight 1/(i+1)
             GlStateManager.color(1f, 1f, 1f, 1f / (i + 1));
-            fan(x, y, w, h, r, k, px0, py0, TAP[i * 2] * blurPx, TAP[i * 2 + 1] * blurPx, mc.displayHeight);
+            fan(x, y, w, h, r, k, px0, py0, tapSet[i * 2] * blurPx, tapSet[i * 2 + 1] * blurPx, mc.displayHeight);
         }
         GlStateManager.color(1f, 1f, 1f, 1f);
         org.lwjgl.opengl.GL11.glColor4f(1f, 1f, 1f, 1f); // raw glColor calls bypass GlStateManager's cache
@@ -109,24 +151,26 @@ public final class Glass {
      * so copying from "whatever is bound" gave a black panel. Reading from the main buffer
      * always gets the world behind the panel.
      */
+    private static Boolean gl30;
+
+    /**
+     * 1.28.7: no glGetInteger per panel (querying GL state can make the driver wait for the GPU);
+     * the read target is simply set to the main framebuffer. Only the READ binding changes, which
+     * drawing never uses, and Minecraft's next bindFramebuffer sets both again.
+     */
     private static void copyFromMain(Minecraft mc, int x, int y, int w, int h) {
         net.minecraft.client.shader.Framebuffer main = mc.getFramebuffer();
-        boolean swap = false;
-        int prev = 0;
-        try {
-            if (main != null && net.minecraft.client.renderer.OpenGlHelper.isFramebufferEnabled()
-                    && org.lwjgl.opengl.GLContext.getCapabilities().OpenGL30) {
-                prev = GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING);
-                if (prev != main.framebufferObject) {
-                    org.lwjgl.opengl.GL30.glBindFramebuffer(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, main.framebufferObject);
-                    swap = true;
-                }
+        if (gl30 == null) {
+            try {
+                gl30 = org.lwjgl.opengl.GLContext.getCapabilities().OpenGL30;
+            } catch (Throwable t) {
+                gl30 = Boolean.FALSE;
             }
-        } catch (Throwable ignored) {
-            swap = false;
+        }
+        if (gl30 && main != null && net.minecraft.client.renderer.OpenGlHelper.isFramebufferEnabled()) {
+            org.lwjgl.opengl.GL30.glBindFramebuffer(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, main.framebufferObject);
         }
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, x, y, w, h);
-        if (swap) org.lwjgl.opengl.GL30.glBindFramebuffer(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, prev);
     }
 
     private static void fan(float x, float y, float w, float h, float r, float k, int px0, int py0, float ox, float oy, int dispH) {

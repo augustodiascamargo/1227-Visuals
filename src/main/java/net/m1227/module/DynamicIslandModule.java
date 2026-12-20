@@ -68,7 +68,8 @@ public final class DynamicIslandModule extends Module {
         offsetY = add(new Setting.Num("Offset Y", 5, 0, 120, 1, "px"));
         opacity = add(new Setting.Num("Background", 0.92, 0.4, 1.0, 0.02, ""));
         accent = add(new Setting.Col("Accent", 0x8B5CFF));
-        glass = add(new Setting.Mode("Background style", "Liquid Glass", "Liquid Glass", "Glass", "Solid"));
+        // 1.28.7: Solid by default; the glass copy and blur measurably cost frame time on every frame
+        glass = add(new Setting.Mode("Background style", "Solid", "Liquid Glass", "Glass", "Solid"));
         glassBlur = add(new Setting.Num("Glass blur", 6, 1, 14, 1, "px")).showIf(() -> !glass.is("Solid"));
         springSpeed = add(new Setting.Num("Morph speed", 1.0, 0.4, 2.0, 0.1, "x"));
         autoHide = add(new Setting.Bool("Collapse when idle", false));

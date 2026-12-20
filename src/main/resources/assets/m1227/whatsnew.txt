@@ -1,3 +1,4 @@
+Lighter glass panels and solid HUD backgrounds for steadier FPS
 Minecraft's own pause menu with a 1227 Settings button
 1227 look for Minecraft's own Options screens
 One color for every module; Edit HUD button in the module menu

@@ -36,9 +36,10 @@ public final class ConfigManager {
      * 5 = 1.28.1 (Motion Blur: the old Dynamic/Constant "Mode" is now "Trigger"),
      * 6 = 1.28.2 (Display: "Use the chosen fullscreen mode with F11" back off, see migrate),
      * 7 = 1.28.3 (Options opens Minecraft's own screen again, see migrate),
-     * 8 = 1.28.6 (Minecraft's own pause menu by default, see migrate).
+     * 8 = 1.28.6 (Minecraft's own pause menu by default, see migrate),
+     * 9 = 1.28.7 (glass backgrounds of the HUD and the Dynamic Island become solid once, see migrate).
      */
-    public static final int FORMAT = 8;
+    public static final int FORMAT = 9;
     private static int failures;
 
     private ConfigManager() {}
@@ -280,6 +281,27 @@ public final class ConfigManager {
             JsonObject i = mods.getAsJsonObject("Interface");
             if (i.has("settings") && i.get("settings").isJsonObject()) {
                 i.getAsJsonObject("settings").addProperty("1227 pause menu", false);
+            }
+        }
+        if (v < 9 && mods != null) {
+            // 1.28.7 (FPS losses reported): glass panels copy and blur the screen behind them on every
+            // frame; measured in the 1227 benchmark, the Dynamic Island alone cost ~12% of the frame
+            // rate. Glass HUD backgrounds (the default before 1.28.0) and the island's glass become
+            // solid once; players who want glass pick it again per element.
+            for (java.util.Map.Entry<String, JsonElement> en : mods.entrySet()) {
+                if (!en.getValue().isJsonObject()) continue;
+                JsonObject m = en.getValue().getAsJsonObject();
+                if (!m.has("settings") || !m.get("settings").isJsonObject()) continue;
+                JsonObject s = m.getAsJsonObject("settings");
+                String key = en.getKey().equals("Dynamic Island") ? "Background style" : s.has("x") && s.has("y") ? "Background" : null;
+                if (key == null || !s.has(key) || !s.get(key).isJsonPrimitive()) continue;
+                String bg = s.get(key).getAsString();
+                if (bg.equals("Liquid Glass") || bg.equals("Glass")) {
+                    s.addProperty(key, "Solid");
+                    if (key.equals("Background") && s.has("Background opacity") && s.get("Background opacity").getAsDouble() < 0.6) {
+                        s.addProperty("Background opacity", 0.72); // a solid plate needs more opacity than glass to read well
+                    }
+                }
             }
         }
         root.addProperty("version", FORMAT);

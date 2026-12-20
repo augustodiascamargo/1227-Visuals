@@ -51,7 +51,8 @@ public final class MotionBlurModule extends Module {
         super("Motion Blur", "Directional blur on fast camera turns (hand stays sharp), or frame blending.", Category.CAMERA, false);
         mode = add(new Setting.Mode("Mode", "Directional", "Directional", "Frame blend"));
         intensity = add(new Setting.Num("Intensity", 0.55, 0.05, 1.0, 0.05, ""));
-        quality = add(new Setting.Mode("Quality", "Quality", "Performance", "Balanced", "Quality", "Ultra"));
+        // 1.28.7: Balanced (10 taps) by default, measurably lighter than Quality (16) on weak GPUs
+        quality = add(new Setting.Mode("Quality", "Balanced", "Performance", "Balanced", "Quality", "Ultra"));
         maxBlur = add(new Setting.Num("Max blur length", 10, 2, 25, 1, "%")).showIf(() -> directional());
         sharpHand = add(new Setting.Bool("Keep hand and item sharp", true)).showIf(() -> directional());
         speedBlur = add(new Setting.Num("Speed blur (fast movement)", 0.3, 0.0, 1.0, 0.05, "")).showIf(() -> directional());
