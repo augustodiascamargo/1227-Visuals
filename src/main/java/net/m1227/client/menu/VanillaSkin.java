@@ -45,7 +45,7 @@ public final class VanillaSkin {
 
     /** Minecraft's and Forge's option screens (class names, so a missing class never breaks loading). */
     private static final String[] SCREENS = {
-            "net.minecraft.client.gui.GuiOptions", "net.minecraft.client.gui.GuiVideoSettings",
+            "net.minecraft.client.gui.GuiIngameMenu", "net.minecraft.client.gui.GuiOptions", "net.minecraft.client.gui.GuiVideoSettings",
             "net.minecraft.client.gui.GuiControls", "net.minecraft.client.gui.GuiScreenOptionsSounds",
             "net.minecraft.client.gui.ScreenChatOptions", "net.minecraft.client.gui.GuiCustomizeSkin",
             "net.minecraft.client.gui.GuiLanguage", "net.minecraft.client.gui.GuiSnooper",

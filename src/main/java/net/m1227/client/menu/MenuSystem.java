@@ -66,9 +66,6 @@ public final class MenuSystem {
             } else if (c == GuiSelectWorld.class && m().worlds.on()) {
                 GuiScreen parent = Reflect.get(g, GuiSelectWorld.class, GuiScreen.class, 0);
                 e.gui = new WorldScreen(parent != null ? parent : new MainMenuScreen());
-            } else if (c == GuiOptions.class && m().options.on()) {
-                GuiScreen parent = Reflect.get(g, GuiOptions.class, GuiScreen.class, 0);
-                e.gui = new SettingsScreen(parent, null);
             } else if (c == GuiGameOver.class && m().death.on() && mc.theWorld != null
                     && !mc.theWorld.getWorldInfo().isHardcoreModeEnabled()) {
                 e.gui = new DeathScreen();
@@ -89,7 +86,12 @@ public final class MenuSystem {
     public void onInit(GuiScreenEvent.InitGuiEvent.Post e) {
         if (Restyle.handles(e.gui)) buttons.put(e.gui, e.buttonList);
         int w = e.gui.width, h = e.gui.height;
-        if (e.gui.getClass() == GuiOptions.class) {
+        if (e.gui.getClass() == GuiIngameMenu.class) {
+            // 1.28.6: Minecraft's own pause menu with one more row under Save and Quit / Disconnect
+            int y = h / 4 + 128;
+            for (GuiButton b : e.buttonList) if (b.id == 1) y = b.yPosition + 24;
+            e.buttonList.add(new GuiButton(BTN_SETTINGS, w / 2 - 100, y, 200, 20, "1227 Settings..."));
+        } else if (e.gui.getClass() == GuiOptions.class) {
             // in the free row between the FOV/difficulty line and Skin Customization, full width like
             // Minecraft's own rows: the screen stays Minecraft's, with one way into 1227
             e.buttonList.add(new GuiButton(BTN_SETTINGS, w / 2 - 155, h / 6 + 18, 310, 20, "1227 Settings..."));
@@ -108,7 +110,7 @@ public final class MenuSystem {
 
     @SubscribeEvent
     public void onAction(GuiScreenEvent.ActionPerformedEvent.Pre e) {
-        if (e.button.id == BTN_SETTINGS && e.gui.getClass() == GuiOptions.class) {
+        if (e.button.id == BTN_SETTINGS && (e.gui.getClass() == GuiOptions.class || e.gui.getClass() == GuiIngameMenu.class)) {
             Minecraft.getMinecraft().displayGuiScreen(new SettingsScreen(e.gui, null));
             e.setCanceled(true);
         } else if (e.button.id == BTN_WINDOW && e.gui.getClass() == net.minecraft.client.gui.GuiVideoSettings.class) {

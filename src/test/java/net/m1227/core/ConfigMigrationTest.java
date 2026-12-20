@@ -62,6 +62,15 @@ public class ConfigMigrationTest {
         ConfigManager.migrate(root);
         JsonObject s = root.getAsJsonObject("modules").getAsJsonObject("Interface").getAsJsonObject("settings");
         assertFalse(s.get("Options opens 1227 Settings").getAsBoolean());
-        assertTrue(s.get("1227 pause menu").getAsBoolean());
+        // (format 8 then turns "1227 pause menu" off too, see minecraftsPauseMenuByDefault)
+    }
+
+    @Test
+    public void minecraftsPauseMenuByDefault() {
+        JsonObject root = parse("{\"version\":7,\"modules\":{\"Interface\":{\"settings\":{\"1227 pause menu\":true,\"1227 main menu\":true}}}}");
+        ConfigManager.migrate(root);
+        JsonObject s = root.getAsJsonObject("modules").getAsJsonObject("Interface").getAsJsonObject("settings");
+        assertFalse(s.get("1227 pause menu").getAsBoolean());
+        assertTrue(s.get("1227 main menu").getAsBoolean());
     }
 }

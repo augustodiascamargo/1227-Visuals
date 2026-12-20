@@ -501,3 +501,12 @@ abrir e fechar as Opções duas vezes.
     que muda a hotbar, ela continua a do pack. Desligar Interface > "1227 look for Minecraft's options" volta
     ao visual cinza.
 
+## v1.28.6
+
+Compilado e testado automaticamente aqui; visto no cliente de desenvolvimento: Esc abre a pausa do
+Minecraft com "1227 Settings...", o botão abre as páginas do 1227 e o Esc volta para a pausa.
+
+97. **Pausa:** Esc no singleplayer e num servidor: menu de pausa do Minecraft (Back to Game, Achievements,
+    Statistics, Open to LAN, Options, Mod Options, Save and Quit / Disconnect) e "1227 Settings..." embaixo;
+    o botão abre as páginas do 1227 e Done/Esc volta para a pausa. Options abre as opções do Minecraft.
+

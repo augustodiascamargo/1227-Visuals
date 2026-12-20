@@ -1,4 +1,4 @@
-# 1227 — v1.28.5 (Minecraft 1.8.9 · Forge 11.15.1.2318 · Java 8)
+# 1227 — v1.28.6 (Minecraft 1.8.9 · Forge 11.15.1.2318 · Java 8)
 
 Mod client-side, quase todo visual. Não desenha através de paredes e não muda alcance, timing de
 ataque, hitbox ou pacotes do jogo. Três coisas vão além do visual e estão descritas em
@@ -192,6 +192,15 @@ nada depende de Lunar ou de outro launcher.
 ### Licença dos modelos enviados
 O modelo do Tung Sahur (ZAHUR.fbx + textura) e a butterfly knife (.blend) foram enviados pelo usuário. Antes de
 publicar o 1227, confira a licença de cada um (por exemplo, se exigem crédito ao autor) e coloque o crédito aqui.
+
+## Mudanças na v1.28.6
+
+- **Pausa normal do Minecraft com "1227 Settings..."** (pedido): o Esc abre o menu de pausa do próprio
+  Minecraft (mesmos botões, com o visual do 1227) e ganha uma linha a mais, "1227 Settings...", embaixo de
+  Save and Quit / Disconnect. **Padrão alterado:** "1227 pause menu" vem desligado e configs antigas
+  desligam uma vez (formato 8), a pedido do dono do projeto; quem preferir liga de novo em Interface.
+- **Removida a opção "Options opens 1227 Settings"** (pedido): o botão Options abre sempre as opções do
+  Minecraft; as páginas do 1227 ficam no botão "1227 Settings..." (pausa e Options).
 
 ## Mudanças na v1.28.5
 

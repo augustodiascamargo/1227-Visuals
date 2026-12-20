@@ -16,7 +16,7 @@ public final class InterfaceModule extends Module {
     public static InterfaceModule INSTANCE;
     /** 1.28.5: 1227 look (buttons, background) on Minecraft's own Options screens. */
     public final Setting.Bool vanillaLook;
-    public final Setting.Bool mainMenu, pauseMenu, servers, worlds, character, walkIn, options, death, disconnect, restyle, parallax, changelog, pauseBlur;
+    public final Setting.Bool mainMenu, pauseMenu, servers, worlds, character, walkIn, death, disconnect, restyle, parallax, changelog, pauseBlur;
     public final Setting.Mode background, layout, intro, introWhen, hudFont;
     public final Setting.Text image, title;
     public final Setting.Bool customTitle;
@@ -28,11 +28,10 @@ public final class InterfaceModule extends Module {
         super("Interface", "1227 main menu, pause menu, server list, settings and screen style.", Category.SETTINGS, true);
         INSTANCE = this;
         mainMenu = add(new Setting.Bool("1227 main menu", true));
-        pauseMenu = add(new Setting.Bool("1227 pause menu", true));
+        // 1.28.6 (owner's request): Minecraft's own pause menu by default, with a "1227 Settings..." button
+        pauseMenu = add(new Setting.Bool("1227 pause menu", false));
         servers = add(new Setting.Bool("1227 server list", true));
         worlds = add(new Setting.Bool("1227 world list", true));
-        // 1.28.3: off by default; Options is Minecraft's own screen (with a "1227 Settings..." button), like Lunar
-        options = add(new Setting.Bool("Options opens 1227 Settings", false));
         death = add(new Setting.Bool("1227 death screen", true));
         disconnect = add(new Setting.Bool("1227 disconnect screen", true));
         restyle = add(new Setting.Bool("Restyle connecting, loading and confirmation screens", true));

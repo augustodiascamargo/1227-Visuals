@@ -35,9 +35,10 @@ public final class ConfigManager {
      * 4 = 1.28 (HUD positions are fractions of the free space, see HudModule#anchor),
      * 5 = 1.28.1 (Motion Blur: the old Dynamic/Constant "Mode" is now "Trigger"),
      * 6 = 1.28.2 (Display: "Use the chosen fullscreen mode with F11" back off, see migrate),
-     * 7 = 1.28.3 (Options opens Minecraft's own screen again, see migrate).
+     * 7 = 1.28.3 (Options opens Minecraft's own screen again, see migrate),
+     * 8 = 1.28.6 (Minecraft's own pause menu by default, see migrate).
      */
-    public static final int FORMAT = 7;
+    public static final int FORMAT = 8;
     private static int failures;
 
     private ConfigManager() {}
@@ -271,6 +272,14 @@ public final class ConfigManager {
             JsonObject i = mods.getAsJsonObject("Interface");
             if (i.has("settings") && i.get("settings").isJsonObject()) {
                 i.getAsJsonObject("settings").addProperty("Options opens 1227 Settings", false);
+            }
+        }
+        if (v < 8 && mods != null && mods.has("Interface") && mods.get("Interface").isJsonObject()) {
+            // 1.28.6 (owner's request): Esc opens Minecraft's own pause menu, which gets a
+            // "1227 Settings..." button; the 1227 pause menu stays available in Interface
+            JsonObject i = mods.getAsJsonObject("Interface");
+            if (i.has("settings") && i.get("settings").isJsonObject()) {
+                i.getAsJsonObject("settings").addProperty("1227 pause menu", false);
             }
         }
         root.addProperty("version", FORMAT);
